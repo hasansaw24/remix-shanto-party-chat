@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">SHANTO PARTY</string>
+    <string name="brand_tagline_en">Live Voice • Video • DJ • VIP Party</string>
+    <string name="brand_tagline_bn">লাইভ ভয়েস • ভিডিও • ডিজে • ভিআইপি পার্টি</string>
+    <string name="sign_in_google">Sign in with Google / গুগল দিয়ে লগইন</string>
+    <string name="free_coins_banner">New User: 10,000 Free Coins • নতুন ইউজার: ১০,০০০ ফ্রি কয়েন</string>
+    <string name="no_real_money_notice">100% Free Entertainment Coins • No Real Money or Cash Withdrawal</string>
+    <string name="cd_brand_logo">SHANTO PARTY Crown Logo</string>
+    <string name="cd_hero_banner">Midnight party stage hero banner</string>
+    <string name="cd_vip_crown">Royal VIP crown</string>
+    <string name="cd_dj_stage">Neon DJ music booth</string>
+    <string name="cd_karaoke_stage">Luxury karaoke lounge microphone</string>
+    <string name="cd_video_live">Neon video live studio</string>
+</resources>

@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public party profile for each authenticated user (PII isolated in users_private).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uniqueUserId": { "type": "string", "description": "Display ID like SP-104829" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "HOST", "AGENCY_MANAGER", "VD_MANAGER", "BD_MANAGER", "ADMIN", "SUPER_ADMIN"] },
+        "coins": { "type": "integer", "description": "Free entertainment coins only, starts at 10000" },
+        "vipLevel": { "type": "integer", "description": "VIP tier starting at 1" },
+        "vipFrame": { "type": "string" },
+        "agencyId": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "privacyHideOnline": { "type": "boolean" },
+        "privacyAllowDm": { "type": "boolean" },
+        "lastDailyClaimDay": { "type": "string", "description": "YYYY-MM-DD UTC date of last 1000 coin claim" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "uniqueUserId", "displayName", "role", "coins", "vipLevel", "blocked", "privacyHideOnline", "privacyAllowDm", "followersCount", "followingCount", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private PII document strictly accessible only by owner or Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "createdAt", "updatedAt"]
+    },
+    "AdminRoleRecord": {
+      "title": "AdminRoleRecord",
+      "description": "Backend-trusted role assignment verified by firestore.rules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["AGENCY_MANAGER", "VD_MANAGER", "BD_MANAGER", "ADMIN", "SUPER_ADMIN"] },
+        "displayName": { "type": "string" },
+        "appointedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "appointedBy", "createdAt", "updatedAt"]
+    },
+    "PartyRoom": {
+      "title": "PartyRoom",
+      "description": "Live audio voice, video live, DJ music, karaoke, or VIP room.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["VOICE", "VIDEO", "DJ", "KARAOKE", "VIP"] },
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "vipOnly": { "type": "boolean" },
+        "youtubeVideoId": { "type": "string" },
+        "activeListeners": { "type": "integer" },
+        "status": { "type": "string", "enum": ["LIVE", "ENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "hostId", "hostName", "vipOnly", "activeListeners", "status", "createdAt", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Live room chat message or gift announcement.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderVip": { "type": "integer" },
+        "text": { "type": "string" },
+        "kind": { "type": "string", "enum": ["CHAT", "GIFT", "SYSTEM"] },
+        "giftId": { "type": "string" },
+        "giftName": { "type": "string" },
+        "giftCost": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "senderVip", "text", "kind", "createdAt"]
+    },
+    "RoomSeat": {
+      "title": "RoomSeat",
+      "description": "Mic/video stage seat inside a live party room.",
+      "type": "object",
+      "properties": {
+        "seatIndex": { "type": "integer" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "vipLevel": { "type": "integer" },
+        "muted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seatIndex", "userId", "displayName", "vipLevel", "muted", "updatedAt"]
+    },
+    "VirtualGift": {
+      "title": "VirtualGift",
+      "description": "Virtual gift catalog item sent using free coins.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameBn": { "type": "string" },
+        "emoji": { "type": "string" },
+        "coinCost": { "type": "integer" },
+        "category": { "type": "string" },
+        "vipRequired": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameBn", "emoji", "coinCost", "category", "vipRequired", "active", "createdAt", "updatedAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Immutable ledger of free coin movements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "delta": { "type": "integer" },
+        "txType": { "type": "string", "enum": ["WELCOME_BONUS", "DAILY_BONUS", "GIFT_SENT", "GIFT_RECEIVED", "MINI_GAME", "ADMIN_ADJUST", "REWARD_CLAIM"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "delta", "txType", "note", "createdAt"]
+    },
+    "RoleApplication": {
+      "title": "RoleApplication",
+      "description": "Application forms for Super Admin, Admin, BD Manager, VD Manager, and Agency Manager.",
+      "type": "object",
+      "properties": {
+        "applicantId": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "applicantUniqueId": { "type": "string" },
+        "requestedRole": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "BD_MANAGER", "VD_MANAGER", "AGENCY_MANAGER"] },
+        "agencyName": { "type": "string" },
+        "region": { "type": "string" },
+        "experience": { "type": "string" },
+        "motivation": { "type": "string" },
+        "contactHandle": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedBy": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["applicantId", "applicantName", "applicantUniqueId", "requestedRole", "region", "experience", "motivation", "status", "createdAt", "updatedAt"]
+    },
+    "Agency": {
+      "title": "Agency",
+      "description": "Registered Bangladesh/regional agency entity.",
+      "type": "object",
+      "properties": {
+        "agencyCode": { "type": "string" },
+        "name": { "type": "string" },
+        "region": { "type": "string" },
+        "managerId": { "type": "string" },
+        "managerName": { "type": "string" },
+        "hostCount": { "type": "integer" },
+        "totalCoins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["agencyCode", "name", "region", "managerId", "managerName", "hostCount", "totalCoins", "status", "createdAt", "updatedAt"]
+    },
+    "AgencyHost": {
+      "title": "AgencyHost",
+      "description": "Host registered under an agency.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uniqueUserId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "roomType": { "type": "string", "enum": ["VOICE", "VIDEO", "DJ", "KARAOKE"] },
+        "agencyId": { "type": "string" },
+        "managerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "uniqueUserId", "displayName", "roomType", "agencyId", "managerId", "status", "createdAt", "updatedAt"]
+    },
+    "FriendEdge": {
+      "title": "FriendEdge",
+      "description": "User-owned friend or block relationship.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "friendId": { "type": "string" },
+        "friendName": { "type": "string" },
+        "friendUniqueId": { "type": "string" },
+        "friendVip": { "type": "integer" },
+        "status": { "type": "string", "enum": ["FRIEND", "BLOCKED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "friendId", "friendName", "friendUniqueId", "friendVip", "status", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Private 1-on-1 chat thread metadata.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "participantNames": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants", "participantNames", "lastMessage", "lastSenderId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message inside a private 1-on-1 chat.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "participants": { "type": "array" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "participants", "text", "createdAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Moderation report against a user, room, or message.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["USER", "ROOM", "MESSAGE"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "resolvedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable management audit log entry.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorRole", "action", "targetId", "details", "createdAt"]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Searchable official YouTube music & karaoke track.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artist": { "type": "string" },
+        "youtubeVideoId": { "type": "string" },
+        "category": { "type": "string", "enum": ["DJ", "KARAOKE", "BANGLA", "PARTY"] },
+        "addedBy": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "artist", "youtubeVideoId", "category", "addedBy", "active", "createdAt"]
+    },
+    "VipConfig": {
+      "title": "VipConfig",
+      "description": "Super Admin controlled VIP tier config.",
+      "type": "object",
+      "properties": {
+        "level": { "type": "integer" },
+        "titleEn": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "badgeEmoji": { "type": "string" },
+        "minCoins": { "type": "integer" },
+        "perks": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["level", "titleEn", "titleBn", "badgeEmoji", "minCoins", "perks", "active", "updatedAt"]
+    },
+    "GameConfig": {
+      "title": "GameConfig",
+      "description": "Super Admin controlled mini game settings.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameBn": { "type": "string" },
+        "entryCoins": { "type": "integer" },
+        "maxWinCoins": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameBn", "entryCoins", "maxWinCoins", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "UserProfile" }, "description": "Public party profiles" },
+    "/users_private/{userId}": { "schema": { "$ref": "UserPrivate" }, "description": "Isolated private emails" },
+    "/admins/{userId}": { "schema": { "$ref": "AdminRoleRecord" }, "description": "Trusted role assignments" },
+    "/rooms/{roomId}": { "schema": { "$ref": "PartyRoom" }, "description": "Live party rooms" },
+    "/rooms/{roomId}/messages/{msgId}": { "schema": { "$ref": "RoomMessage" }, "description": "Room chat and gifts" },
+    "/rooms/{roomId}/seats/{seatId}": { "schema": { "$ref": "RoomSeat" }, "description": "Room stage seats" },
+    "/gifts/{giftId}": { "schema": { "$ref": "VirtualGift" }, "description": "Virtual gift catalog" },
+    "/coin_transactions/{txId}": { "schema": { "$ref": "CoinTransaction" }, "description": "Coin ledger" },
+    "/role_applications/{appId}": { "schema": { "$ref": "RoleApplication" }, "description": "Role applications" },
+    "/agencies/{agencyId}": { "schema": { "$ref": "Agency" }, "description": "Agencies" },
+    "/agencies/{agencyId}/hosts/{hostId}": { "schema": { "$ref": "AgencyHost" }, "description": "Agency hosts" },
+    "/friends/{edgeId}": { "schema": { "$ref": "FriendEdge" }, "description": "Friends and blocks" },
+    "/chats/{chatId}": { "schema": { "$ref": "ChatThread" }, "description": "Private 1-on-1 chats" },
+    "/chats/{chatId}/messages/{msgId}": { "schema": { "$ref": "ChatMessage" }, "description": "Private chat messages" },
+    "/reports/{reportId}": { "schema": { "$ref": "UserReport" }, "description": "Moderation reports" },
+    "/admin_logs/{logId}": { "schema": { "$ref": "AdminLog" }, "description": "Audit activity logs" },
+    "/music_tracks/{trackId}": { "schema": { "$ref": "MusicTrack" }, "description": "Music & karaoke catalog" },
+    "/vip_config/{tierId}": { "schema": { "$ref": "VipConfig" }, "description": "VIP tier definitions" },
+    "/game_config/{gameId}": { "schema": { "$ref": "GameConfig" }, "description": "Mini game configuration" }
+  }
+}

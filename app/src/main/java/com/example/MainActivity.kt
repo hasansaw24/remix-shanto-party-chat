@@ -1,0 +1,455 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HeadsetMic
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.core.AppLanguage
+import com.example.core.LocalAppLanguage
+import com.example.core.UiState
+import com.example.core.trShort
+import com.example.data.ChatThread
+import com.example.data.PartyRoom
+import com.example.data.ShantoDefaults
+import com.example.data.ShantoRepository
+import com.example.data.UserRole
+import com.example.data.authStateFlow
+import com.example.data.signOutUser
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.GamesGiftsScreen
+import com.example.ui.screens.LiveRoomScreen
+import com.example.ui.screens.ManagementDashboardScreen
+import com.example.ui.screens.MusicStudioScreen
+import com.example.ui.screens.PartyHomeScreen
+import com.example.ui.screens.PrivateChatDetailScreen
+import com.example.ui.screens.ProfileHubScreen
+import com.example.ui.screens.RoleApplicationFormScreen
+import com.example.ui.screens.SocialChatScreen
+import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.ShantoPartyTheme
+import com.example.ui.theme.VelvetSurface
+import com.example.viewmodel.ShantoViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+
+private data class NavTab(
+    val labelEn: String,
+    val labelBn: String,
+    val icon: ImageVector,
+    val tag: String,
+)
+
+private val mainTabs = listOf(
+    NavTab("Party", "পার্টি", Icons.Filled.HeadsetMic, "nav_party"),
+    NavTab("Music", "মিউজিক", Icons.Filled.LibraryMusic, "nav_music"),
+    NavTab("Games", "গেমস", Icons.Filled.SportsEsports, "nav_games"),
+    NavTab("Social", "বন্ধু", Icons.Filled.People, "nav_social"),
+    NavTab("Hub", "হাব", Icons.Filled.Person, "nav_hub"),
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            ShantoPartyTheme(darkTheme = true) {
+                ShantoRootApp()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShantoRootApp() {
+    val auth = remember { Firebase.auth }
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var authLanguage by remember { mutableStateOf(AppLanguage.BILINGUAL) }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(
+            language = authLanguage,
+            onCycleLanguage = {
+                authLanguage = when (authLanguage) {
+                    AppLanguage.BILINGUAL -> AppLanguage.BENGALI
+                    AppLanguage.BENGALI -> AppLanguage.ENGLISH
+                    AppLanguage.ENGLISH -> AppLanguage.BILINGUAL
+                }
+            },
+            onAuthSuccess = {},
+        )
+    } else {
+        key(user.uid) {
+            val vm: ShantoViewModel = viewModel(
+                key = user.uid,
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY])
+                        val repo = ShantoRepository(app.applicationContext)
+                        ShantoViewModel(
+                            repo = repo,
+                            currentUserId = user.uid,
+                            currentUserEmail = user.email.orEmpty(),
+                            emailVerified = user.isEmailVerified,
+                        )
+                    }
+                },
+            )
+            ShantoAppShell(vm = vm)
+        }
+    }
+}
+
+@Composable
+private fun ShantoAppShell(vm: ShantoViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    val language by vm.language.collectAsStateWithLifecycle()
+    val toast by vm.toastMessage.collectAsStateWithLifecycle()
+    val profileState by vm.profileState.collectAsStateWithLifecycle()
+    val roomsState by vm.roomsState.collectAsStateWithLifecycle()
+    val usersState by vm.publicUsersState.collectAsStateWithLifecycle()
+    val giftsState by vm.giftsState.collectAsStateWithLifecycle()
+    val tracksState by vm.musicTracksState.collectAsStateWithLifecycle()
+    val coinHistoryState by vm.coinHistoryState.collectAsStateWithLifecycle()
+    val friendsState by vm.friendsState.collectAsStateWithLifecycle()
+    val chatsState by vm.chatsState.collectAsStateWithLifecycle()
+    val myAppsState by vm.myApplicationsState.collectAsStateWithLifecycle()
+    val pendingAppsState by vm.pendingApplicationsState.collectAsStateWithLifecycle()
+    val agenciesState by vm.agenciesState.collectAsStateWithLifecycle()
+    val agencyHostsState by vm.agencyHostsState.collectAsStateWithLifecycle()
+    val reportsState by vm.reportsState.collectAsStateWithLifecycle()
+    val logsState by vm.adminLogsState.collectAsStateWithLifecycle()
+    val vipConfigsState by vm.vipConfigsState.collectAsStateWithLifecycle()
+    val gameConfigsState by vm.gameConfigsState.collectAsStateWithLifecycle()
+    val roomMessagesState by vm.activeRoomMessages.collectAsStateWithLifecycle()
+    val roomSeatsState by vm.activeRoomSeats.collectAsStateWithLifecycle()
+    val chatMessagesState by vm.activeChatMessages.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(toast) {
+        val msg = toast
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            vm.consumeToast()
+        }
+    }
+
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var activeRoom by remember { mutableStateOf<PartyRoom?>(null) }
+    var activeChat by remember { mutableStateOf<ChatThread?>(null) }
+    var openAppFormRole by remember { mutableStateOf<UserRole?>(null) }
+    var openDashboardRole by remember { mutableStateOf<UserRole?>(null) }
+
+    val profile = (profileState as? UiState.Success)?.data
+    val gifts = (giftsState as? UiState.Success)?.data ?: ShantoDefaults.defaultGifts
+    val allUsers = (usersState as? UiState.Success)?.data.orEmpty()
+    val rooms = (roomsState as? UiState.Success)?.data.orEmpty()
+    val myApps = (myAppsState as? UiState.Success)?.data.orEmpty()
+    val pendingApps = (pendingAppsState as? UiState.Success)?.data.orEmpty()
+    val agencies = (agenciesState as? UiState.Success)?.data.orEmpty()
+    val agencyHosts = (agencyHostsState as? UiState.Success)?.data.orEmpty()
+    val reports = (reportsState as? UiState.Success)?.data.orEmpty()
+    val logs = (logsState as? UiState.Success)?.data.orEmpty()
+    val vipConfigs = (vipConfigsState as? UiState.Success)?.data ?: ShantoDefaults.defaultVipTiers
+    val gameConfigs = (gameConfigsState as? UiState.Success)?.data ?: ShantoDefaults.defaultGames
+
+    CompositionLocalProvider(LocalAppLanguage provides language) {
+        when {
+            activeRoom != null -> {
+                val room = activeRoom!!
+                LiveRoomScreen(
+                    room = room,
+                    profile = profile,
+                    messagesState = roomMessagesState,
+                    seatsState = roomSeatsState,
+                    gifts = gifts,
+                    onBack = {
+                        vm.openRoom(null)
+                        activeRoom = null
+                    },
+                    onSendMessage = { vm.sendRoomMessage(room.id, it) },
+                    onSendGift = { vm.sendGiftInRoom(room.id, room.hostId, it) },
+                    onToggleSeat = { idx, leave, muted -> vm.toggleRoomSeat(room.id, idx, leave, muted) },
+                    onUpdateYoutube = { vm.updateRoomYoutube(room.id, it) },
+                    onEndRoom = {
+                        vm.endRoom(room.id) {
+                            vm.openRoom(null)
+                            activeRoom = null
+                        }
+                    },
+                    onReportRoom = { r, d -> vm.submitReport("ROOM", room.id, r, d) },
+                )
+            }
+
+            activeChat != null -> {
+                val thread = activeChat!!
+                PrivateChatDetailScreen(
+                    thread = thread,
+                    currentUserId = vm.currentUserId,
+                    messagesState = chatMessagesState,
+                    onBack = {
+                        vm.openChat(null)
+                        activeChat = null
+                    },
+                    onSend = { vm.sendPrivateMessage(thread.id, thread.participants, it) },
+                )
+            }
+
+            openAppFormRole != null -> {
+                val role = openAppFormRole!!
+                RoleApplicationFormScreen(
+                    requestedRole = role,
+                    profile = profile,
+                    myApplications = myApps,
+                    onBack = { openAppFormRole = null },
+                    onSubmit = { ag, reg, exp, mot, contact ->
+                        vm.submitRoleApplication(role, ag, reg, exp, mot, contact)
+                    },
+                )
+            }
+
+            openDashboardRole != null -> {
+                val dashRole = openDashboardRole!!
+                ManagementDashboardScreen(
+                    dashboardRole = dashRole,
+                    profile = profile,
+                    isOwner = vm.isOwner,
+                    allUsers = allUsers,
+                    rooms = rooms,
+                    pendingApplications = pendingApps,
+                    agencies = agencies,
+                    agencyHosts = agencyHosts,
+                    reports = reports,
+                    logs = logs,
+                    vipConfigs = vipConfigs,
+                    gameConfigs = gameConfigs,
+                    onBack = { openDashboardRole = null },
+                    onOpenApplicationForm = {
+                        openDashboardRole = null
+                        openAppFormRole = it
+                    },
+                    onReviewApplication = vm::reviewApplication,
+                    onAppointRole = vm::appointRole,
+                    onSuperAdminAdjustUser = vm::superAdminAdjustUser,
+                    onToggleBlockUser = vm::toggleBlockUser,
+                    onCreateGift = vm::createGift,
+                    onSaveVip = vm::saveVipConfig,
+                    onSaveGame = vm::saveGameConfig,
+                    onRegisterAgency = vm::registerAgency,
+                    onRegisterHost = vm::registerHost,
+                    onSelectAgency = vm::selectAgency,
+                    onEndRoom = { vm.endRoom(it) },
+                    onResolveReport = vm::resolveReport,
+                )
+            }
+
+            else -> {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ObsidianBg)) {
+                    val useRail = maxWidth >= 600.dp
+                    Scaffold(
+                        containerColor = ObsidianBg,
+                        snackbarHost = {
+                            SnackbarHost(hostState = snackbarHostState) { data ->
+                                Snackbar(
+                                    snackbarData = data,
+                                    containerColor = PlumContainerHigh,
+                                    contentColor = Color.White,
+                                )
+                            }
+                        },
+                        bottomBar = {
+                            if (!useRail) {
+                                NavigationBar(
+                                    containerColor = VelvetSurface,
+                                    windowInsets = WindowInsets.navigationBars,
+                                ) {
+                                    mainTabs.forEachIndexed { idx, tab ->
+                                        NavigationBarItem(
+                                            selected = selectedTab == idx,
+                                            onClick = { selectedTab = idx },
+                                            icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
+                                            label = { Text(trShort(language, tab.labelEn, tab.labelBn), style = MaterialTheme.typography.labelSmall) },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = ElectricMagenta,
+                                                selectedTextColor = ElectricMagenta,
+                                                indicatorColor = ElectricMagenta.copy(alpha = 0.16f),
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            ),
+                                            modifier = Modifier.testTag(tab.tag),
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                    ) { innerPadding ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .windowInsetsPadding(WindowInsets.statusBars),
+                        ) {
+                            if (useRail) {
+                                NavigationRail(
+                                    containerColor = VelvetSurface,
+                                    modifier = Modifier.fillMaxHeight(),
+                                ) {
+                                    mainTabs.forEachIndexed { idx, tab ->
+                                        NavigationRailItem(
+                                            selected = selectedTab == idx,
+                                            onClick = { selectedTab = idx },
+                                            icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
+                                            label = { Text(trShort(language, tab.labelEn, tab.labelBn)) },
+                                        )
+                                    }
+                                }
+                            }
+                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                when (selectedTab) {
+                                    0 -> PartyHomeScreen(
+                                        profile = profile,
+                                        roomsState = roomsState,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onClaimDailyBonus = vm::claimDailyBonus,
+                                        onOpenRoom = { r ->
+                                            vm.openRoom(r.id)
+                                            activeRoom = r
+                                        },
+                                        onCreateRoom = { title, cat, vipOnly, yt ->
+                                            vm.createRoom(title, cat, vipOnly, yt) { newId ->
+                                                val created = PartyRoom(
+                                                    id = newId,
+                                                    title = title,
+                                                    category = cat.name,
+                                                    hostId = vm.currentUserId,
+                                                    hostName = profile?.displayName ?: "Host",
+                                                    vipOnly = vipOnly,
+                                                    youtubeVideoId = ShantoDefaults.extractSafeYoutubeId(yt),
+                                                    activeListeners = 1L,
+                                                    status = "LIVE",
+                                                )
+                                                vm.openRoom(newId)
+                                                activeRoom = created
+                                            }
+                                        },
+                                    )
+
+                                    1 -> MusicStudioScreen(
+                                        profile = profile,
+                                        tracksState = tracksState,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onAddTrack = vm::addMusicTrack,
+                                    )
+
+                                    2 -> GamesGiftsScreen(
+                                        profile = profile,
+                                        gifts = gifts,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onPlayGame = vm::playMiniGame,
+                                    )
+
+                                    3 -> SocialChatScreen(
+                                        profile = profile,
+                                        publicUsersState = usersState,
+                                        friendsState = friendsState,
+                                        chatsState = chatsState,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onAddFriend = { vm.setFriendStatus(it, "FRIEND") },
+                                        onBlockUser = { vm.setFriendStatus(it, "BLOCKED") },
+                                        onRemoveEdge = vm::removeFriend,
+                                        onOpenChatWithUser = { target ->
+                                            vm.openPrivateChatWith(target) { cid ->
+                                                val sorted = listOf(vm.currentUserId, target.userId).sorted()
+                                                val names = if (sorted[0] == vm.currentUserId) {
+                                                    listOf(profile?.displayName ?: "Me", target.displayName)
+                                                } else {
+                                                    listOf(target.displayName, profile?.displayName ?: "Me")
+                                                }
+                                                activeChat = ChatThread(id = cid, participants = sorted, participantNames = names)
+                                            }
+                                        },
+                                        onOpenChatThread = { thread ->
+                                            vm.openChat(thread.id)
+                                            activeChat = thread
+                                        },
+                                        onReportUser = { id, reason, details -> vm.submitReport("USER", id, reason, details) },
+                                    )
+
+                                    4 -> ProfileHubScreen(
+                                        profile = profile,
+                                        isOwner = vm.isOwner,
+                                        coinHistoryState = coinHistoryState,
+                                        vipConfigs = vipConfigs,
+                                        onSetLanguage = vm::setLanguage,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onUpdateProfile = vm::updateProfile,
+                                        onOpenApplicationForm = { openAppFormRole = it },
+                                        onOpenDashboard = { openDashboardRole = it },
+                                        onSignOut = { signOutUser(credentialManager, scope) },
+                                        onNotify = vm::postToast,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
