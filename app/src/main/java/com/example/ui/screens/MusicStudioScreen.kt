@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,16 +21,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -55,14 +60,24 @@ import com.example.data.MusicTrack
 import com.example.data.ShantoDefaults
 import com.example.data.UserProfile
 import com.example.ui.components.EmptyPartyState
+import com.example.ui.components.LiveWaveIndicator
 import com.example.ui.components.PartyAsyncImage
 import com.example.ui.components.ShantoTopHeader
 import com.example.ui.components.YouTubeEmbedPlayer
 import com.example.ui.theme.ChampagneGold
+import com.example.ui.theme.DimText
 import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.InputFieldBg
+import com.example.ui.theme.InputFieldBorder
+import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PlumContainer
+import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
+import com.example.ui.theme.SnowText
+import androidx.compose.foundation.background
 
 @Composable
 fun MusicStudioScreen(
@@ -96,7 +111,7 @@ fun MusicStudioScreen(
     ) {
         item {
             ShantoTopHeader(
-                title = tr(lang, "DJ & Karaoke", "ডিজে ও কারাওকে"),
+                title = tr(lang, "DJ & Karaoke"),
                 coins = profile?.coins ?: 10000L,
                 onCycleLanguage = onCycleLanguage,
             )
@@ -105,14 +120,19 @@ fun MusicStudioScreen(
         // Official YouTube Embedded Player Card
         item {
             Surface(
-                color = PlumContainer,
+                color = Color.Transparent,
                 shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, RoyalViolet.copy(alpha = 0.45f)),
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.2.dp, PlumOutline.copy(alpha = 0.85f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .background(Brush.verticalGradient(listOf(PlumContainerHigh, PlumContainer)))
+                        .padding(12.dp),
+                ) {
                     YouTubeEmbedPlayer(
                         rawVideoId = selectedTrack.youtubeVideoId,
                         modifier = Modifier
@@ -151,7 +171,7 @@ fun MusicStudioScreen(
             }
         }
 
-        // Dual Studio Banners (DJ / Karaoke)
+        // Dual Studio Banners (DJ / Karaoke) with readable gradient scrims
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -161,38 +181,78 @@ fun MusicStudioScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, if (selectedCategory == MusicCategory.DJ) NeonCyan else Color.Transparent),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.5.dp, if (selectedCategory == MusicCategory.DJ) NeonCyan else PlumOutline.copy(alpha = 0.7f)),
                     modifier = Modifier
                         .weight(1f)
-                        .height(92.dp)
+                        .height(104.dp)
                         .clickable { selectedCategory = if (selectedCategory == MusicCategory.DJ) null else MusicCategory.DJ },
                 ) {
-                    PartyAsyncImage(R.drawable.img_dj_stage, "DJ Studio", Modifier.fillMaxSize())
-                    Column(
-                        verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(10.dp),
-                    ) {
-                        Text(tr(lang, "DJ Deck", "ডিজে রুম"), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        PartyAsyncImage(R.drawable.img_dj_stage, "DJ Studio", Modifier.fillMaxSize())
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(listOf(Color.Transparent, ObsidianBg.copy(alpha = 0.94f)))
+                                ),
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                tr(lang, "DJ Deck"),
+                                color = SnowText,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(lang, "Club Beats"),
+                                color = NeonCyan,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                 }
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, if (selectedCategory == MusicCategory.KARAOKE) ElectricMagenta else Color.Transparent),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.5.dp, if (selectedCategory == MusicCategory.KARAOKE) ElectricMagenta else PlumOutline.copy(alpha = 0.7f)),
                     modifier = Modifier
                         .weight(1f)
-                        .height(92.dp)
+                        .height(104.dp)
                         .clickable { selectedCategory = if (selectedCategory == MusicCategory.KARAOKE) null else MusicCategory.KARAOKE },
                 ) {
-                    PartyAsyncImage(R.drawable.img_karaoke_stage, "Karaoke Lounge", Modifier.fillMaxSize())
-                    Column(
-                        verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(10.dp),
-                    ) {
-                        Text(tr(lang, "Karaoke", "কারাওকে"), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        PartyAsyncImage(R.drawable.img_karaoke_stage, "Karaoke Lounge", Modifier.fillMaxSize())
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(listOf(Color.Transparent, ObsidianBg.copy(alpha = 0.94f)))
+                                ),
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                tr(lang, "Karaoke"),
+                                color = SnowText,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(lang, "Sing Live"),
+                                color = ElectricMagenta,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                 }
             }
@@ -204,9 +264,25 @@ fun MusicStudioScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = NeonCyan) },
-                placeholder = { Text(tr(lang, "Search DJ, Bangla, Karaoke songs...", "গান বা শিল্পী খুঁজুন...")) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = MistText)
+                        }
+                    }
+                },
+                placeholder = { Text(tr(lang, "Search DJ, Acoustic, Karaoke songs..."), color = DimText) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = SnowText,
+                    unfocusedTextColor = SnowText,
+                    focusedContainerColor = InputFieldBg,
+                    unfocusedContainerColor = InputFieldBg,
+                    focusedBorderColor = NeonCyan,
+                    unfocusedBorderColor = InputFieldBorder,
+                    cursorColor = NeonCyan,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
@@ -226,13 +302,37 @@ fun MusicStudioScreen(
                 FilterChip(
                     selected = selectedCategory == null,
                     onClick = { selectedCategory = null },
-                    label = { Text(tr(lang, "All", "সব")) },
+                    label = { Text(tr(lang, "All"), fontWeight = if (selectedCategory == null) FontWeight.Bold else FontWeight.Medium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = PlumContainer,
+                        labelColor = MistText,
+                        selectedContainerColor = ElectricMagenta.copy(alpha = 0.34f),
+                        selectedLabelColor = SnowText,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selectedCategory == null,
+                        borderColor = PlumOutline.copy(alpha = 0.7f),
+                        selectedBorderColor = ElectricMagenta,
+                    ),
                 )
                 MusicCategory.entries.forEach { cat ->
                     FilterChip(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
-                        label = { Text(tr(lang, cat.titleEn, cat.titleBn)) },
+                        label = { Text(tr(lang, cat.titleEn, cat.titleBn), fontWeight = if (selectedCategory == cat) FontWeight.Bold else FontWeight.Medium) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = PlumContainer,
+                            labelColor = MistText,
+                            selectedContainerColor = RoyalViolet.copy(alpha = 0.38f),
+                            selectedLabelColor = SnowText,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selectedCategory == cat,
+                            borderColor = PlumOutline.copy(alpha = 0.7f),
+                            selectedBorderColor = NeonCyan,
+                        ),
                     )
                 }
             }
@@ -242,17 +342,18 @@ fun MusicStudioScreen(
             item {
                 EmptyPartyState(
                     icon = Icons.Filled.MusicNote,
-                    title = tr(lang, "No Matching Songs", "কোনো গান পাওয়া যায়নি"),
-                    subtitle = tr(lang, "Tap + to add an official YouTube video ID", "+ বাটনে চাপ দিয়ে ইউটিউব গান যোগ করুন"),
+                    title = tr(lang, "No Matching Songs"),
+                    subtitle = tr(lang, "Tap + to add an official YouTube video ID"),
                 )
             }
         } else {
             items(filtered, key = { it.id }) { track ->
                 val isPlaying = selectedTrack.id == track.id
                 Surface(
-                    color = if (isPlaying) RoyalViolet.copy(alpha = 0.24f) else PlumContainer,
+                    color = Color.Transparent,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, if (isPlaying) ElectricMagenta else Color.Transparent),
+                    shadowElevation = if (isPlaying) 6.dp else 3.dp,
+                    border = BorderStroke(1.dp, if (isPlaying) ElectricMagenta else PlumOutline.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -260,7 +361,12 @@ fun MusicStudioScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .background(
+                                if (isPlaying) Brush.horizontalGradient(listOf(RoyalViolet.copy(alpha = 0.38f), PlumContainer))
+                                else Brush.horizontalGradient(listOf(PlumContainerHigh, PlumContainer))
+                            )
+                            .padding(12.dp),
                     ) {
                         PartyAsyncImage(
                             resId = if (track.category == MusicCategory.KARAOKE.name) R.drawable.img_karaoke_stage else R.drawable.img_dj_stage,
@@ -274,23 +380,28 @@ fun MusicStudioScreen(
                             Text(
                                 text = track.title,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = Color.White,
+                                color = SnowText,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "${track.artist} • ${track.category}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isPlaying) NeonCyan else MistText,
                                 maxLines = 1,
                             )
                         }
-                        Icon(
-                            Icons.Filled.PlayArrow,
-                            contentDescription = "Play Track",
-                            tint = if (isPlaying) ChampagneGold else NeonCyan,
-                            modifier = Modifier.size(28.dp),
-                        )
+                        if (isPlaying) {
+                            LiveWaveIndicator(color = ChampagneGold, modifier = Modifier.padding(end = 6.dp))
+                        } else {
+                            Icon(
+                                Icons.Filled.PlayArrow,
+                                contentDescription = "Play Track",
+                                tint = NeonCyan,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -305,7 +416,7 @@ fun MusicStudioScreen(
 
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text(tr(lang, "Add YouTube Track", "ইউটিউব গান যোগ করুন")) },
+            title = { Text(tr(lang, "Add YouTube Track")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Song Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -325,10 +436,10 @@ fun MusicStudioScreen(
                         showAddDialog = false
                     },
                     enabled = title.isNotBlank() && ShantoDefaults.extractSafeYoutubeId(url).isNotBlank(),
-                ) { Text(tr(lang, "Add", "যোগ করুন")) }
+                ) { Text(tr(lang, "Add")) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text(tr(lang, "Cancel", "বাতিল")) }
+                TextButton(onClick = { showAddDialog = false }) { Text(tr(lang, "Cancel")) }
             },
         )
     }

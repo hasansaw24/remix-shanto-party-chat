@@ -72,7 +72,7 @@ fun extractFriendlyFirestoreError(error: Throwable, fallback: String): String {
     val msg = (fsErr ?: error).message.orEmpty()
     return when {
         msg.contains("PERMISSION_DENIED", ignoreCase = true) ->
-            "Permission denied / অনুমতি নেই (Verify role or sign-in)"
+            "Permission denied (Verify role or sign-in)"
         msg.contains("Quota exceeded", ignoreCase = true) ->
             "Daily database quota reached. Please try again tomorrow."
         msg.isNotBlank() -> msg.take(140)

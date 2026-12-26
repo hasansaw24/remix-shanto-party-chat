@@ -1,6 +1,6 @@
 {
-  "name": "SHANTO PARTY",
-  "description": "Bilingual (Bengali + English) Android party app with voice/video rooms, DJ & karaoke music, mini games, virtual gifts, VIP system, and role-based management dashboards.",
+  "name": "VoxParty",
+  "description": "VoxParty social audio and party app with live voice/video rooms, DJ & karaoke music, mini games, virtual gifts, VIP perks, and role-based management dashboards.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

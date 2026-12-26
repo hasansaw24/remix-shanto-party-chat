@@ -25,12 +25,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Public
@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,15 +77,21 @@ import com.example.data.VipConfig
 import com.example.ui.components.PartyAsyncImage
 import com.example.ui.components.RoleBadge
 import com.example.ui.components.ShantoTopHeader
+import com.example.ui.components.UserAvatar
 import com.example.ui.components.VipBadge
 import com.example.ui.components.formatCoins
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GoldGlowBorder
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PlumContainer
 import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
+import com.example.ui.theme.SnowText
 
 @Composable
 fun ProfileHubScreen(
@@ -120,7 +127,7 @@ fun ProfileHubScreen(
     ) {
         item {
             ShantoTopHeader(
-                title = tr(lang, "Profile & Hub", "প্রোফাইল ও হাব"),
+                title = tr(lang, "Profile & Hub"),
                 coins = profile?.coins ?: 10000L,
                 onCycleLanguage = onCycleLanguage,
             )
@@ -129,30 +136,32 @@ fun ProfileHubScreen(
         // VIP Decorated Profile Card
         item {
             Surface(
-                color = PlumContainer,
+                color = Color.Transparent,
                 shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.45f)),
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.2.dp, GoldGlowBorder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(
+                    modifier = Modifier
+                        .background(Brush.linearGradient(listOf(Color(0xFF1F2B5E), PlumContainer)))
+                        .padding(18.dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(74.dp)
                                 .clip(CircleShape)
                                 .border(3.dp, frameBrush, CircleShape)
-                                .padding(4.dp)
-                                .clip(CircleShape)
-                                .background(PlumContainerHigh),
+                                .padding(4.dp),
                         ) {
-                            Text(
-                                text = (profile?.displayName ?: "S").take(1).uppercase(),
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = ChampagneGold,
+                            UserAvatar(
+                                displayName = profile?.displayName ?: "S",
+                                photoUrl = profile?.photoUrl.orEmpty(),
+                                size = 66.dp,
                             )
                         }
                         Spacer(Modifier.width(14.dp))
@@ -179,7 +188,7 @@ fun ProfileHubScreen(
                                         val id = profile?.uniqueUserId.orEmpty()
                                         if (id.isNotBlank()) {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("SHANTO PARTY ID", id))
+                                            cm.setPrimaryClip(ClipData.newPlainText("VoxParty ID", id))
                                             onNotify("Copied ID: $id")
                                         }
                                     },
@@ -198,9 +207,9 @@ fun ProfileHubScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        MiniStatBox(tr(lang, "Free Coins", "ফ্রি কয়েন"), formatCoins(profile?.coins ?: 0L), ChampagneGold, Modifier.weight(1f))
-                        MiniStatBox(tr(lang, "VIP Tier", "ভিআইপি"), "Lv.${profile?.vipLevel ?: 1L}", ElectricMagenta, Modifier.weight(1f))
-                        MiniStatBox(tr(lang, "Frame", "ফ্রেম"), profile?.vipFrame?.take(6) ?: "GOLD", NeonCyan, Modifier.weight(1f))
+                        MiniStatBox(tr(lang, "Free Coins"), formatCoins(profile?.coins ?: 0L), ChampagneGold, Modifier.weight(1f))
+                        MiniStatBox(tr(lang, "VIP Tier"), "Lv.${profile?.vipLevel ?: 1L}", ElectricMagenta, Modifier.weight(1f))
+                        MiniStatBox(tr(lang, "Frame"), profile?.vipFrame?.take(6) ?: "GOLD", NeonCyan, Modifier.weight(1f))
                     }
                 }
             }
@@ -209,53 +218,75 @@ fun ProfileHubScreen(
         // Management Dashboards Section (5 Separate Dashboards)
         item {
             Text(
-                text = tr(lang, "Management Dashboards", "ম্যানেজমেন্ট ড্যাশবোর্ড"),
+                text = tr(lang, "Management Dashboards"),
                 style = MaterialTheme.typography.titleMedium,
                 color = ChampagneGold,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         item {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp),
+            Surface(
+                color = PlumContainer,
+                shape = RoundedCornerShape(20.dp),
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, PlumOutline.copy(alpha = 0.72f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             ) {
-                HubActionRow(Icons.Filled.VerifiedUser, tr(lang, "Super Admin Dashboard", "সুপার অ্যাডমিন ড্যাশবোর্ড"), tr(lang, "Owner & full app control", "সম্পূর্ণ অ্যাপ কন্ট্রোল"), ChampagneGold) { onOpenDashboard(UserRole.SUPER_ADMIN) }
-                HubActionRow(Icons.Filled.AdminPanelSettings, tr(lang, "Admin Dashboard", "অ্যাডমিন ড্যাশবোর্ড"), tr(lang, "Users, rooms, gifts & moderation", "ইউজার, রুম ও রিপোর্ট"), ElectricMagenta) { onOpenDashboard(UserRole.ADMIN) }
-                HubActionRow(Icons.Filled.Public, tr(lang, "BD Manager Dashboard", "বিডি ম্যানেজার ড্যাশবোর্ড"), tr(lang, "Bangladesh agencies & hosts", "বাংলাদেশ এজেন্সি পরিচালনা"), LiveEmerald) { onOpenDashboard(UserRole.BD_MANAGER) }
-                HubActionRow(Icons.Filled.LiveTv, tr(lang, "VD Manager Dashboard", "ভিডি ম্যানেজার ড্যাশবোর্ড"), tr(lang, "Video & voice room control", "ভিডিও ও ভয়েস রুম"), NeonCyan) { onOpenDashboard(UserRole.VD_MANAGER) }
-                HubActionRow(Icons.Filled.Business, tr(lang, "Agency Manager Dashboard", "এজেন্সি ম্যানেজার ড্যাশবোর্ড"), tr(lang, "Agency ID, hosts & reports", "এজেন্সি আইডি ও হোস্ট"), RoyalViolet) { onOpenDashboard(UserRole.AGENCY_MANAGER) }
+                Column {
+                    HubActionRow(Icons.Filled.VerifiedUser, tr(lang, "Super Admin Dashboard"), tr(lang, "Owner & full app control"), ChampagneGold) { onOpenDashboard(UserRole.SUPER_ADMIN) }
+                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
+                    HubActionRow(Icons.Filled.AdminPanelSettings, tr(lang, "Admin Dashboard"), tr(lang, "Users, rooms, gifts & moderation"), ElectricMagenta) { onOpenDashboard(UserRole.ADMIN) }
+                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
+                    HubActionRow(Icons.Filled.Public, tr(lang, "BD Manager Dashboard"), tr(lang, "Bangladesh agencies & hosts"), LiveEmerald) { onOpenDashboard(UserRole.BD_MANAGER) }
+                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
+                    HubActionRow(Icons.Filled.LiveTv, tr(lang, "VD Manager Dashboard"), tr(lang, "Video & voice room control"), NeonCyan) { onOpenDashboard(UserRole.VD_MANAGER) }
+                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
+                    HubActionRow(Icons.Filled.Business, tr(lang, "Agency Manager Dashboard"), tr(lang, "Agency ID, hosts & reports"), RoyalViolet) { onOpenDashboard(UserRole.AGENCY_MANAGER) }
+                }
             }
         }
 
         // Role Application Forms Section (5 Separate Forms)
         item {
             Text(
-                text = tr(lang, "Role Application Forms", "পদবির আবেদন ফর্ম"),
+                text = tr(lang, "Role Application Forms"),
                 style = MaterialTheme.typography.titleMedium,
                 color = NeonCyan,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         item {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp),
+            val formRoles = listOf(
+                UserRole.SUPER_ADMIN to ChampagneGold,
+                UserRole.ADMIN to ElectricMagenta,
+                UserRole.BD_MANAGER to LiveEmerald,
+                UserRole.VD_MANAGER to NeonCyan,
+                UserRole.AGENCY_MANAGER to RoyalViolet,
+            )
+            Surface(
+                color = PlumContainer,
+                shape = RoundedCornerShape(20.dp),
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, PlumOutline.copy(alpha = 0.72f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             ) {
-                listOf(
-                    UserRole.SUPER_ADMIN to ChampagneGold,
-                    UserRole.ADMIN to ElectricMagenta,
-                    UserRole.BD_MANAGER to LiveEmerald,
-                    UserRole.VD_MANAGER to NeonCyan,
-                    UserRole.AGENCY_MANAGER to RoyalViolet,
-                ).forEach { (role, color) ->
-                    HubActionRow(
-                        icon = Icons.Filled.Assignment,
-                        title = tr(lang, "${role.titleEn} Application Form", "${role.titleBn} আবেদন ফর্ম"),
-                        subtitle = tr(lang, "Verified by backend approval", "ব্যাকএন্ড অনুমোদন সাপেক্ষে"),
-                        accent = color,
-                        onClick = { onOpenApplicationForm(role) },
-                    )
+                Column {
+                    formRoles.forEachIndexed { idx, (role, color) ->
+                        HubActionRow(
+                            icon = Icons.Filled.Assignment,
+                            title = tr(lang, "${role.titleEn} Application Form"),
+                            subtitle = tr(lang, "Verified by backend approval"),
+                            accent = color,
+                            onClick = { onOpenApplicationForm(role) },
+                        )
+                        if (idx < formRoles.lastIndex) {
+                            HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
+                        }
+                    }
                 }
             }
         }
@@ -274,7 +305,7 @@ fun ProfileHubScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PartyAsyncImage(R.drawable.img_vip_crown, "VIP Crown", Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
                         Spacer(Modifier.width(10.dp))
-                        Text(tr(lang, "VIP Membership Levels", "ভিআইপি মেম্বারশিপ"), style = MaterialTheme.typography.titleMedium, color = ChampagneGold)
+                        Text(tr(lang, "VIP Membership Levels"), style = MaterialTheme.typography.titleMedium, color = ChampagneGold)
                     }
                     vipConfigs.forEach { tier ->
                         Row(
@@ -283,7 +314,7 @@ fun ProfileHubScreen(
                         ) {
                             Text("${tier.badgeEmoji} Lv.${tier.level}", color = ChampagneGold, fontWeight = FontWeight.Bold, modifier = Modifier.width(68.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("${tier.titleEn} • ${tier.titleBn}", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Text(tier.titleEn, color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 Text(tier.perks, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -297,6 +328,8 @@ fun ProfileHubScreen(
             Surface(
                 color = PlumContainer,
                 shape = RoundedCornerShape(20.dp),
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PlumOutline.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
@@ -305,16 +338,7 @@ fun ProfileHubScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Security, contentDescription = null, tint = LiveEmerald)
                         Spacer(Modifier.width(8.dp))
-                        Text(tr(lang, "Language & Privacy", "ভাষা ও প্রাইভেসি"), style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppLanguage.entries.forEach { option ->
-                            FilterChip(
-                                selected = lang == option,
-                                onClick = { onSetLanguage(option) },
-                                label = { Text(option.label) },
-                            )
-                        }
+                        Text("Privacy Settings", color = Color.White, style = MaterialTheme.typography.titleMedium)
                     }
                     if (profile != null) {
                         Row(
@@ -322,7 +346,7 @@ fun ProfileHubScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(tr(lang, "Hide Online Status", "অনলাইন স্ট্যাটাস লুকান"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                            Text(tr(lang, "Hide Online Status"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                             Switch(
                                 checked = profile.privacyHideOnline,
                                 onCheckedChange = { onUpdateProfile(profile.displayName, profile.bio, profile.vipFrame, it, profile.privacyAllowDm) },
@@ -333,7 +357,7 @@ fun ProfileHubScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(tr(lang, "Allow Private Messages", "প্রাইভেট মেসেজ অনুমতি"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                            Text(tr(lang, "Allow Private Messages"), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                             Switch(
                                 checked = profile.privacyAllowDm,
                                 onCheckedChange = { onUpdateProfile(profile.displayName, profile.bio, profile.vipFrame, profile.privacyHideOnline, it) },
@@ -353,7 +377,7 @@ fun ProfileHubScreen(
                 ) {
                     Icon(Icons.Filled.History, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tr(lang, "Recent Coin Ledger", "সাম্প্রতিক কয়েন হিসাব"), style = MaterialTheme.typography.titleSmall, color = Color.White)
+                    Text(tr(lang, "Recent Coin Ledger"), style = MaterialTheme.typography.titleSmall, color = Color.White)
                 }
             }
             items(history, key = { it.id }) { tx ->
@@ -398,7 +422,7 @@ fun ProfileHubScreen(
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = ElectricMagenta)
                 Spacer(Modifier.width(8.dp))
-                Text(tr(lang, "Sign Out", "লগআউট"), color = ElectricMagenta)
+                Text(tr(lang, "Sign Out"), color = ElectricMagenta)
             }
         }
     }
@@ -409,7 +433,7 @@ fun ProfileHubScreen(
         var frame by remember { mutableStateOf(profile.vipFrame) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text(tr(lang, "Edit Profile & VIP Frame", "প্রোফাইল ও ফ্রেম সম্পাদনা")) },
+            title = { Text(tr(lang, "Edit Profile & VIP Frame")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Display Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -425,10 +449,10 @@ fun ProfileHubScreen(
                 Button(onClick = {
                     onUpdateProfile(name, bio, frame, profile.privacyHideOnline, profile.privacyAllowDm)
                     showEditDialog = false
-                }) { Text(tr(lang, "Save", "সেভ করুন")) }
+                }) { Text(tr(lang, "Save")) }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) { Text(tr(lang, "Cancel", "বাতিল")) }
+                TextButton(onClick = { showEditDialog = false }) { Text(tr(lang, "Cancel")) }
             },
         )
     }
@@ -439,11 +463,12 @@ private fun MiniStatBox(label: String, value: String, color: Color, modifier: Mo
     Surface(
         color = PlumContainerHigh,
         shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, PlumOutline.copy(alpha = 0.55f)),
         modifier = modifier,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
-            Text(value, color = color, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(value, color = color, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+            Text(label, color = MistText, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -456,33 +481,33 @@ private fun HubActionRow(
     accent: Color,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = PlumContainer,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(accent.copy(alpha = 0.2f))
+                .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(12.dp)),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            Icon(Icons.Filled.Groups, contentDescription = null, tint = accent.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
         }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = SnowText, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = MistText, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

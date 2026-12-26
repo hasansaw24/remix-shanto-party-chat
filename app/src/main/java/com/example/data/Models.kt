@@ -7,13 +7,13 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
 enum class UserRole(val titleEn: String, val titleBn: String, val badgeEmoji: String) {
-    USER("Member", "সদস্য", "🎉"),
-    HOST("Party Host", "পার্টি হোস্ট", "🎤"),
-    AGENCY_MANAGER("Agency Manager", "এজেন্সি ম্যানেজার", "🏢"),
-    VD_MANAGER("VD Manager", "ভিডি ম্যানেজার", "🎬"),
-    BD_MANAGER("BD Manager", "বিডি ম্যানেজার", "🇧🇩"),
-    ADMIN("Admin", "অ্যাডমিন", "🛡️"),
-    SUPER_ADMIN("Super Admin", "সুপার অ্যাডমিন", "👑");
+    USER("Member", "Member", "🎉"),
+    HOST("Party Host", "Party Host", "🎤"),
+    AGENCY_MANAGER("Agency Manager", "Agency Manager", "🏢"),
+    VD_MANAGER("VD Manager", "VD Manager", "🎬"),
+    BD_MANAGER("BD Manager", "BD Manager", "🇧🇩"),
+    ADMIN("Admin", "Admin", "🛡️"),
+    SUPER_ADMIN("Super Admin", "Super Admin", "👑");
 
     companion object {
         fun fromRaw(raw: String?): UserRole =
@@ -22,11 +22,11 @@ enum class UserRole(val titleEn: String, val titleBn: String, val badgeEmoji: St
 }
 
 enum class RoomCategory(val titleEn: String, val titleBn: String) {
-    VOICE("Voice", "ভয়েস"),
-    VIDEO("Video Live", "ভিডিও লাইভ"),
-    DJ("DJ Music", "ডিজে মিউজিক"),
-    KARAOKE("Karaoke", "কারাওকে"),
-    VIP("VIP Room", "ভিআইপি রুম");
+    VOICE("Voice", "Voice"),
+    VIDEO("Video Live", "Video Live"),
+    DJ("DJ Music", "DJ Music"),
+    KARAOKE("Karaoke", "Karaoke"),
+    VIP("VIP Room", "VIP Room");
 
     companion object {
         fun fromRaw(raw: String?): RoomCategory =
@@ -35,10 +35,10 @@ enum class RoomCategory(val titleEn: String, val titleBn: String) {
 }
 
 enum class MusicCategory(val titleEn: String, val titleBn: String) {
-    DJ("DJ", "ডিজে"),
-    KARAOKE("Karaoke", "কারাওকে"),
-    BANGLA("Bangla", "বাংলা"),
-    PARTY("Party", "পার্টি");
+    DJ("DJ", "DJ"),
+    KARAOKE("Karaoke", "Karaoke"),
+    BANGLA("Acoustic", "Acoustic"),
+    PARTY("Party", "Party");
 
     companion object {
         fun fromRaw(raw: String?): MusicCategory =

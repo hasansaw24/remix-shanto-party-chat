@@ -3,24 +3,71 @@ name: Build Android APK
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Set up JDK
-        uses: actions/setup-java@v3
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-         java-version: '17'
-         distribution: 'temurin'
-         cache: gradle
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Restore debug keystore
+        run: |
+          test -f debug.keystore.base64
+          base64 -d debug.keystore.base64 > debug.keystore
 
-      - name: Build with Gradle
-        run: ./gradlew assembleDebug
+      - name: Check Gradle Wrapper & project root
+        id: check_wrapper
+        run: |
+          PROJECT_DIR="."
+          if [ ! -f settings.gradle.kts ]; then
+            FOUND=$(find . -maxdepth 3 -name settings.gradle.kts | head -n 1)
+            if [ -n "$FOUND" ]; then
+              PROJECT_DIR=$(dirname "$FOUND")
+            fi
+          fi
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          if [ -f "$PROJECT_DIR/gradlew" ] && [ -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar" ] && [ -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Gradle wrapper missing in $PROJECT_DIR; will build using Gradle 9.3.1 directly."
+          fi
+
+      - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
+        if: steps.check_wrapper.outputs.present != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+
+      - name: Build Debug APK (with wrapper)
+        if: steps.check_wrapper.outputs.present == 'true'
+        working-directory: ${{ steps.check_wrapper.outputs.project_dir }}
+        run: bash ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Build Debug APK (fallback Gradle 9.3.1)
+        if: steps.check_wrapper.outputs.present != 'true'
+        working-directory: ${{ steps.check_wrapper.outputs.project_dir }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxParty-debug-apk
+          path: ${{ steps.check_wrapper.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

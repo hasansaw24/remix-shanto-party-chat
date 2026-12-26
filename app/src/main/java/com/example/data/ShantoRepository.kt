@@ -84,7 +84,7 @@ class ShantoRepository(
                     "userId" to uid,
                     "uniqueUserId" to generateUniquePartyId(uid),
                     "displayName" to name,
-                    "bio" to "SHANTO PARTY member • Free Coins & Music",
+                    "bio" to "VoxParty member • Free Coins & Music",
                     "photoUrl" to photo,
                     "role" to role,
                     "coins" to WELCOME_COINS,
@@ -106,7 +106,7 @@ class ShantoRepository(
                         "userId" to uid,
                         "delta" to WELCOME_COINS,
                         "txType" to "WELCOME_BONUS",
-                        "note" to "New User Welcome Bonus • নতুন ইউজার বোনাস",
+                        "note" to "New User Welcome Bonus",
                         "createdAt" to FieldValue.serverTimestamp(),
                     )
                 ).await()
@@ -215,7 +215,7 @@ class ShantoRepository(
             path = "users/$uid"
             val today = currentUtcDay()
             if (currentProfile.lastDailyClaimDay == today) {
-                return Result.failure(IllegalStateException("Already claimed today / আজকের বোনাস নেওয়া হয়েছে"))
+                return Result.failure(IllegalStateException("Already claimed today"))
             }
             val newBalance = currentProfile.coins + DAILY_LOGIN_COINS
             val batch = db.batch()
@@ -233,7 +233,7 @@ class ShantoRepository(
                     "userId" to uid,
                     "delta" to DAILY_LOGIN_COINS,
                     "txType" to "DAILY_BONUS",
-                    "note" to "Daily Login Bonus ($today) • ডেইলি বোনাস",
+                    "note" to "Daily Login Bonus ($today)",
                     "createdAt" to FieldValue.serverTimestamp(),
                 )
             )
@@ -261,7 +261,7 @@ class ShantoRepository(
             val clampedWin = winCoins.coerceIn(0L, clampedEntry + 1000L)
             val netDelta = (clampedWin - clampedEntry).coerceIn(-1000L, 900L)
             if (currentProfile.coins < clampedEntry) {
-                return Result.failure(IllegalStateException("Insufficient free coins / পর্যাপ্ত কয়েন নেই"))
+                return Result.failure(IllegalStateException("Insufficient free coins"))
             }
             val newCoins = (currentProfile.coins + netDelta).coerceAtLeast(0L)
             val batch = db.batch()
@@ -405,7 +405,7 @@ class ShantoRepository(
         return try {
             val uid = requireUserId()
             if (profile.coins < gift.coinCost) {
-                return Result.failure(IllegalStateException("Not enough free coins / পর্যাপ্ত কয়েন নেই"))
+                return Result.failure(IllegalStateException("Not enough free coins"))
             }
             if (profile.vipLevel < gift.vipRequired) {
                 return Result.failure(IllegalStateException("Requires VIP Level ${gift.vipRequired}"))
@@ -425,7 +425,7 @@ class ShantoRepository(
                     "senderId" to uid,
                     "senderName" to profile.displayName.ifBlank { "Guest" }.take(60),
                     "senderVip" to profile.vipLevel.coerceIn(1L, 10L),
-                    "text" to "Sent ${gift.emoji} ${gift.nameEn} (${gift.nameBn})".take(400),
+                    "text" to "Sent ${gift.emoji} ${gift.nameEn}".take(400),
                     "kind" to "GIFT",
                     "giftId" to gift.id.take(64),
                     "giftName" to gift.nameEn.take(60),

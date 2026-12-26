@@ -56,7 +56,7 @@ class ShantoViewModel(
 
     val isOwner: Boolean = currentUserEmail.equals(OWNER_EMAIL, ignoreCase = true) && emailVerified
 
-    private val _language = MutableStateFlow(AppLanguage.BILINGUAL)
+    private val _language = MutableStateFlow(AppLanguage.ENGLISH)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     private val _toastMessage = MutableStateFlow<String?>(null)
@@ -184,16 +184,12 @@ class ShantoViewModel(
         }
     }
 
-    fun setLanguage(lang: AppLanguage) {
-        _language.value = lang
+    fun setLanguage(@Suppress("UNUSED_PARAMETER") lang: AppLanguage) {
+        _language.value = AppLanguage.ENGLISH
     }
 
     fun cycleLanguage() {
-        _language.value = when (_language.value) {
-            AppLanguage.BILINGUAL -> AppLanguage.BENGALI
-            AppLanguage.BENGALI -> AppLanguage.ENGLISH
-            AppLanguage.ENGLISH -> AppLanguage.BILINGUAL
-        }
+        _language.value = AppLanguage.ENGLISH
     }
 
     fun consumeToast() {
@@ -232,7 +228,7 @@ class ShantoViewModel(
     }
 
     fun updateProfile(name: String, bio: String, frame: String, hideOnline: Boolean, allowDm: Boolean) {
-        launchResult("Profile updated / প্রোফাইল আপডেট হয়েছে") {
+        launchResult("Profile updated") {
             repo.updateProfile(name, bio, frame, hideOnline, allowDm)
         }
     }
@@ -242,7 +238,7 @@ class ShantoViewModel(
         viewModelScope.launch {
             repo.createRoom(profile, title, category, vipOnly, youtubeInput)
                 .onSuccess { id ->
-                    _toastMessage.value = "Room is LIVE! • রুম চালু হয়েছে"
+                    _toastMessage.value = "Room is LIVE!"
                     onCreated(id)
                 }
                 .onFailure {
@@ -307,7 +303,7 @@ class ShantoViewModel(
     }
 
     fun setFriendStatus(target: UserProfile, status: String) {
-        launchResult(if (status == "BLOCKED") "User blocked" else "Friend added / বন্ধু যুক্ত হয়েছে") {
+        launchResult(if (status == "BLOCKED") "User blocked" else "Friend added") {
             repo.setFriendEdge(target, status)
         }
     }
@@ -337,7 +333,7 @@ class ShantoViewModel(
     }
 
     fun submitReport(targetType: String, targetId: String, reason: String, details: String) {
-        launchResult("Report submitted / রিপোর্ট জমা হয়েছে") {
+        launchResult("Report submitted") {
             repo.submitReport(targetType, targetId, reason, details)
         }
     }
@@ -403,7 +399,7 @@ class ShantoViewModel(
 
     fun registerAgency(name: String, region: String) {
         val actor = currentProfile ?: return
-        launchResult("Agency registered / এজেন্সি নিবন্ধিত") { mgmtRepo.registerAgency(actor, name, region) }
+        launchResult("Agency registered") { mgmtRepo.registerAgency(actor, name, region) }
     }
 
     fun registerHost(agency: Agency, hostUser: UserProfile, roomType: RoomCategory) {

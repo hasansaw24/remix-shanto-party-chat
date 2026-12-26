@@ -93,7 +93,7 @@ fun RoleApplicationFormScreen(
                         color = Color.White,
                     )
                     Text(
-                        text = "${requestedRole.titleBn} আবেদন ফর্ম",
+                        text = "Official Role Application Form",
                         style = MaterialTheme.typography.bodySmall,
                         color = ChampagneGold,
                     )
@@ -118,11 +118,11 @@ fun RoleApplicationFormScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = when (requestedRole) {
-                                UserRole.SUPER_ADMIN -> tr(lang, "Only Owner (SHANTO) can approve another Super Admin.", "শুধুমাত্র ওনার (SHANTO) সুপার অ্যাডমিন অনুমোদন করতে পারেন।")
-                                UserRole.ADMIN -> tr(lang, "Approved by Super Admin via verified backend rules.", "সুপার অ্যাডমিন ব্যাকএন্ড থেকে অনুমোদন করবেন।")
-                                UserRole.BD_MANAGER -> tr(lang, "Manage Bangladesh agencies, hosts & growth reports.", "বাংলাদেশ এজেন্সি, হোস্ট ও রিপোর্ট পরিচালনা করুন।")
-                                UserRole.VD_MANAGER -> tr(lang, "Manage Video & Voice party rooms and host activity.", "ভিডিও, ভয়েস রুম এবং হোস্ট অ্যাক্টিভিটি পরিচালনা করুন।")
-                                else -> tr(lang, "Register your agency and recruit active party hosts.", "আপনার এজেন্সি খুলুন এবং হোস্ট যুক্ত করুন।")
+                                UserRole.SUPER_ADMIN -> tr(lang, "Only Owner (SHANTO) can approve another Super Admin.")
+                                UserRole.ADMIN -> tr(lang, "Approved by Super Admin via verified backend rules.")
+                                UserRole.BD_MANAGER -> tr(lang, "Manage Bangladesh agencies, hosts & growth reports.")
+                                UserRole.VD_MANAGER -> tr(lang, "Manage Video & Voice party rooms and host activity.")
+                                else -> tr(lang, "Register your agency and recruit active party hosts.")
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
@@ -142,7 +142,7 @@ fun RoleApplicationFormScreen(
                         OutlinedTextField(
                             value = agencyName,
                             onValueChange = { agencyName = it },
-                            label = { Text(tr(lang, "Agency Name", "এজেন্সির নাম")) },
+                            label = { Text(tr(lang, "Agency Name")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -150,34 +150,34 @@ fun RoleApplicationFormScreen(
                     OutlinedTextField(
                         value = region,
                         onValueChange = { region = it },
-                        label = { Text(tr(lang, "City / Region", "শহর / এলাকা")) },
+                        label = { Text(tr(lang, "City / Region")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("app_region_input"),
                     )
                     OutlinedTextField(
                         value = experience,
                         onValueChange = { experience = it },
-                        label = { Text(tr(lang, "Relevant Experience", "অভিজ্ঞতা")) },
+                        label = { Text(tr(lang, "Relevant Experience")) },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth().testTag("app_experience_input"),
                     )
                     OutlinedTextField(
                         value = motivation,
                         onValueChange = { motivation = it },
-                        label = { Text(tr(lang, "Why should you be appointed?", "কেন আপনাকে নির্বাচন করা হবে?")) },
+                        label = { Text(tr(lang, "Why should you be appointed?")) },
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth().testTag("app_motivation_input"),
                     )
                     OutlinedTextField(
                         value = contact,
                         onValueChange = { contact = it },
-                        label = { Text(tr(lang, "Contact Handle (Optional)", "যোগাযোগ আইডি")) },
+                        label = { Text(tr(lang, "Contact Handle (Optional)")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(6.dp))
                     PrimaryGradientButton(
-                        text = tr(lang, "Submit ${requestedRole.titleEn} Application", "আবেদন জমা দিন"),
+                        text = tr(lang, "Submit ${requestedRole.titleEn} Application"),
                         enabled = region.trim().length >= 2 && experience.trim().length >= 4 && motivation.trim().length >= 4,
                         onClick = {
                             onSubmit(agencyName, region, experience, motivation, contact)
@@ -193,7 +193,7 @@ fun RoleApplicationFormScreen(
             if (matchingApps.isNotEmpty()) {
                 item {
                     Text(
-                        text = tr(lang, "Your Submitted Applications", "আপনার জমাকৃত আবেদন"),
+                        text = tr(lang, "Your Submitted Applications"),
                         style = MaterialTheme.typography.titleSmall,
                         color = ChampagneGold,
                     )

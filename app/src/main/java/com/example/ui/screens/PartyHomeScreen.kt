@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -68,16 +72,21 @@ import com.example.data.RoomCategory
 import com.example.data.UserProfile
 import com.example.ui.components.EmptyPartyState
 import com.example.ui.components.GoldVipGradient
+import com.example.ui.components.LiveWaveIndicator
 import com.example.ui.components.PartyAsyncImage
 import com.example.ui.components.ShantoTopHeader
 import com.example.ui.components.VipBadge
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ElectricMagenta
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PlumContainer
 import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
+import com.example.ui.theme.SnowText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,7 +121,7 @@ fun PartyHomeScreen(
         ) {
             item {
                 ShantoTopHeader(
-                    title = tr(lang, "Party Stage", "পার্টি স্টেজ"),
+                    title = tr(lang, "Party Stage"),
                     coins = profile?.coins ?: 10000L,
                     onCycleLanguage = onCycleLanguage,
                 )
@@ -120,61 +129,65 @@ fun PartyHomeScreen(
 
             // Hero Spotlight Banner
             item {
-                Box(
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(
+                        1.2.dp,
+                        Brush.horizontalGradient(listOf(ElectricMagenta, RoyalViolet, NeonCyan)),
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .height(172.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .height(178.dp)
                         .clickable { showCreateDialog = true },
                 ) {
-                    PartyAsyncImage(
-                        resId = R.drawable.img_party_hero,
-                        contentDescription = "SHANTO PARTY live stage banner",
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xD90A0816), Color(0x660A0816), Color.Transparent)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        PartyAsyncImage(
+                            resId = R.drawable.img_party_hero,
+                            contentDescription = "VoxParty live stage banner",
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(ObsidianBg.copy(alpha = 0.94f), ObsidianBg.copy(alpha = 0.58f), Color.Transparent)
+                                    )
                                 )
-                            )
-                    )
-                    Column(
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(18.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(color = ElectricMagenta, shape = CircleShape) {
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(18.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(color = ElectricMagenta, shape = CircleShape, shadowElevation = 4.dp) {
+                                    Text(
+                                        text = "● LIVE",
+                                        color = SnowText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    )
+                                }
+                                if (profile != null) VipBadge(level = profile.vipLevel)
+                            }
+                            Column {
                                 Text(
-                                    text = "● LIVE",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    text = tr(lang, "Host Your Live Party Room"),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = SnowText,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Text(
+                                    text = tr(lang, "Voice, Video, DJ & Karaoke • Free Coins"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MistText,
                                 )
                             }
-                            if (profile != null) VipBadge(level = profile.vipLevel)
-                        }
-                        Column {
-                            Text(
-                                text = tr(lang, "Host Your Live Party Room", "আপনার লাইভ পার্টি শুরু করুন"),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = tr(
-                                    lang,
-                                    "Voice, Video, DJ & Karaoke • Free Coins",
-                                    "ভয়েস, ভিডিও, ডিজে ও কারাওকে • ফ্রি কয়েন"
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFE4DCF8),
-                            )
                         }
                     }
                 }
@@ -183,23 +196,27 @@ fun PartyHomeScreen(
             // Daily Login 1,000 Coin Claim Card
             item {
                 Surface(
-                    color = PlumContainer,
+                    color = Color.Transparent,
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, if (claimedToday) LiveEmerald.copy(alpha = 0.4f) else ChampagneGold.copy(alpha = 0.55f)),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.2.dp, if (claimedToday) LiveEmerald.copy(alpha = 0.65f) else ChampagneGold.copy(alpha = 0.72f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .animateContentSize(animationSpec = spring()),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier
+                            .background(Brush.horizontalGradient(listOf(PlumContainerHigh, PlumContainer)))
+                            .padding(14.dp),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (claimedToday) LiveEmerald.copy(alpha = 0.2f) else ChampagneGold.copy(alpha = 0.2f)),
+                                .background(if (claimedToday) LiveEmerald.copy(alpha = 0.22f) else ChampagneGold.copy(alpha = 0.22f)),
                         ) {
                             Icon(
                                 Icons.Filled.CardGiftcard,
@@ -211,15 +228,16 @@ fun PartyHomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = tr(lang, "Daily Login Bonus", "ডেইলি লগইন বোনাস"),
+                                text = tr(lang, "Daily Login Bonus"),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = SnowText,
+                                fontWeight = FontWeight.Bold,
                             )
                             Text(
                                 text = if (claimedToday) {
-                                    tr(lang, "Claimed +1,000 today", "আজকের ১,০০০ কয়েন নেওয়া হয়েছে")
+                                    tr(lang, "Claimed +1,000 today")
                                 } else {
-                                    tr(lang, "Claim +1,000 Free Coins", "এখনই +১,০০০ ফ্রি কয়েন নিন")
+                                    tr(lang, "Claim +1,000 Free Coins")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (claimedToday) LiveEmerald else ChampagneGold,
@@ -232,8 +250,9 @@ fun PartyHomeScreen(
                             modifier = Modifier.testTag("claim_daily_bonus_button"),
                         ) {
                             Text(
-                                text = if (claimedToday) tr(lang, "Done", "সম্পন্ন") else tr(lang, "Claim", "নিন"),
+                                text = if (claimedToday) tr(lang, "Done") else tr(lang, "Claim"),
                                 style = MaterialTheme.typography.labelMedium,
+                                color = SnowText,
                             )
                         }
                     }
@@ -252,10 +271,18 @@ fun PartyHomeScreen(
                     FilterChip(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
-                        label = { Text(tr(lang, "All Rooms", "সব রুম")) },
+                        label = { Text(tr(lang, "All Rooms"), fontWeight = if (selectedCategory == null) FontWeight.Bold else FontWeight.Medium) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = ElectricMagenta.copy(alpha = 0.25f),
-                            selectedLabelColor = Color.White,
+                            containerColor = PlumContainer,
+                            labelColor = MistText,
+                            selectedContainerColor = ElectricMagenta.copy(alpha = 0.34f),
+                            selectedLabelColor = SnowText,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selectedCategory == null,
+                            borderColor = PlumOutline.copy(alpha = 0.7f),
+                            selectedBorderColor = ElectricMagenta,
                         ),
                         modifier = Modifier.testTag("filter_all_rooms"),
                     )
@@ -263,10 +290,18 @@ fun PartyHomeScreen(
                         FilterChip(
                             selected = selectedCategory == cat,
                             onClick = { selectedCategory = cat },
-                            label = { Text(tr(lang, cat.titleEn, cat.titleBn)) },
+                            label = { Text(tr(lang, cat.titleEn, cat.titleBn), fontWeight = if (selectedCategory == cat) FontWeight.Bold else FontWeight.Medium) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = RoyalViolet.copy(alpha = 0.3f),
-                                selectedLabelColor = Color.White,
+                                containerColor = PlumContainer,
+                                labelColor = MistText,
+                                selectedContainerColor = RoyalViolet.copy(alpha = 0.38f),
+                                selectedLabelColor = SnowText,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selectedCategory == cat,
+                                borderColor = PlumOutline.copy(alpha = 0.7f),
+                                selectedBorderColor = NeonCyan,
                             ),
                             modifier = Modifier.testTag("filter_${cat.name.lowercase()}"),
                         )
@@ -285,7 +320,7 @@ fun PartyHomeScreen(
                 is UiState.Error -> item {
                     EmptyPartyState(
                         icon = Icons.Filled.HeadsetMic,
-                        title = tr(lang, "Could not load rooms", "রুম লোড হয়নি"),
+                        title = tr(lang, "Could not load rooms"),
                         subtitle = roomsState.message,
                     )
                 }
@@ -300,12 +335,8 @@ fun PartyHomeScreen(
                         item {
                             EmptyPartyState(
                                 icon = Icons.Filled.MusicNote,
-                                title = tr(lang, "No Live Rooms Yet", "এখনো কোনো লাইভ রুম নেই"),
-                                subtitle = tr(
-                                    lang,
-                                    "Tap + to launch your Voice, Video, DJ, Karaoke or VIP party room!",
-                                    "+ বাটনে চাপ দিয়ে আপনার ভয়েস, ভিডিও, ডিজে বা কারাওকে রুম চালু করুন!"
-                                ),
+                                title = tr(lang, "No Live Rooms Yet"),
+                                subtitle = tr(lang, "Tap + to launch your Voice, Video, DJ, Karaoke or VIP party room!"),
                             )
                         }
                     } else {
@@ -327,11 +358,13 @@ fun PartyHomeScreen(
         FloatingActionButton(
             onClick = { showCreateDialog = true },
             containerColor = ElectricMagenta,
-            contentColor = Color.White,
+            contentColor = SnowText,
             shape = RoundedCornerShape(18.dp),
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp, pressedElevation = 12.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(18.dp)
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(18.dp))
                 .testTag("create_room_fab"),
         ) {
             Row(
@@ -340,7 +373,7 @@ fun PartyHomeScreen(
             ) {
                 Icon(Icons.Filled.Add, contentDescription = "Create Party Room")
                 Spacer(Modifier.width(6.dp))
-                Text(tr(lang, "Go Live", "রুম খুলুন"), style = MaterialTheme.typography.labelLarge)
+                Text(tr(lang, "Go Live"), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -381,9 +414,10 @@ private fun PartyRoomCard(
     val locked = room.vipOnly && userVip < 1L
 
     Surface(
-        color = PlumContainer,
+        color = Color.Transparent,
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.62f)),
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -391,7 +425,9 @@ private fun PartyRoomCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .background(Brush.horizontalGradient(listOf(PlumContainerHigh, PlumContainer)))
+                .padding(12.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -413,9 +449,9 @@ private fun PartyRoomCard(
                 ) {
                     Text(
                         text = room.parsedCategory.titleEn,
-                        color = Color(0xFF0A0816),
+                        color = ObsidianBg,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                     )
                 }
             }
@@ -424,15 +460,16 @@ private fun PartyRoomCard(
                 Text(
                     text = room.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = SnowText,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${tr(lang, "Host", "হোস্ট")}: ${room.hostName}",
+                    text = "${tr(lang, "Host")}: ${room.hostName}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MistText,
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -464,6 +501,8 @@ private fun PartyRoomCard(
                             Text("VIP", color = Color(0xFF1A1000), style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                    Spacer(Modifier.weight(1f))
+                    LiveWaveIndicator(color = accent)
                 }
             }
         }
@@ -483,13 +522,13 @@ private fun CreateRoomDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr(lang, "Start Party Room", "নতুন পার্টি রুম")) },
+        title = { Text(tr(lang, "Start Party Room")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(tr(lang, "Room Title", "রুমের নাম")) },
+                    label = { Text(tr(lang, "Room Title")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("room_title_input"),
                 )
@@ -512,7 +551,7 @@ private fun CreateRoomDialog(
                     OutlinedTextField(
                         value = ytInput,
                         onValueChange = { ytInput = it },
-                        label = { Text(tr(lang, "YouTube URL / Video ID", "ইউটিউব লিংক বা আইডি")) },
+                        label = { Text(tr(lang, "YouTube URL / Video ID")) },
                         placeholder = { Text("jfKfPfyJRdk") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -523,7 +562,7 @@ private fun CreateRoomDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(tr(lang, "VIP Room Only", "শুধু ভিআইপি রুম"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr(lang, "VIP Room Only"), style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = vipOnly, onCheckedChange = { vipOnly = it })
                 }
             }
@@ -534,11 +573,11 @@ private fun CreateRoomDialog(
                 enabled = title.trim().length >= 2,
                 modifier = Modifier.testTag("confirm_create_room_button"),
             ) {
-                Text(tr(lang, "Launch Live", "চালু করুন"))
+                Text(tr(lang, "Launch Live"))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr(lang, "Cancel", "বাতিল")) }
+            TextButton(onClick = onDismiss) { Text(tr(lang, "Cancel")) }
         },
     )
 }

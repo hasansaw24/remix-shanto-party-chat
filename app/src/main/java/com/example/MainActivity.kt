@@ -4,16 +4,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HeadsetMic
@@ -24,10 +34,12 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -43,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,6 +79,8 @@ import com.example.data.ShantoRepository
 import com.example.data.UserRole
 import com.example.data.authStateFlow
 import com.example.data.signOutUser
+import com.example.ui.components.AmbientPartyBackground
+import com.example.ui.components.MinimizedRoomBar
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.GamesGiftsScreen
 import com.example.ui.screens.LiveRoomScreen
@@ -77,9 +92,13 @@ import com.example.ui.screens.ProfileHubScreen
 import com.example.ui.screens.RoleApplicationFormScreen
 import com.example.ui.screens.SocialChatScreen
 import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.MistText
+import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.ShantoPartyTheme
+import com.example.ui.theme.SnowText
 import com.example.ui.theme.VelvetSurface
 import com.example.viewmodel.ShantoViewModel
 import com.google.firebase.Firebase
@@ -93,11 +112,11 @@ private data class NavTab(
 )
 
 private val mainTabs = listOf(
-    NavTab("Party", "পার্টি", Icons.Filled.HeadsetMic, "nav_party"),
-    NavTab("Music", "মিউজিক", Icons.Filled.LibraryMusic, "nav_music"),
-    NavTab("Games", "গেমস", Icons.Filled.SportsEsports, "nav_games"),
-    NavTab("Social", "বন্ধু", Icons.Filled.People, "nav_social"),
-    NavTab("Hub", "হাব", Icons.Filled.Person, "nav_hub"),
+    NavTab("Party", "Party", Icons.Filled.HeadsetMic, "nav_party"),
+    NavTab("Music", "Music", Icons.Filled.LibraryMusic, "nav_music"),
+    NavTab("Games", "Games", Icons.Filled.SportsEsports, "nav_games"),
+    NavTab("Social", "Social", Icons.Filled.People, "nav_social"),
+    NavTab("Hub", "Hub", Icons.Filled.Person, "nav_hub"),
 )
 
 class MainActivity : ComponentActivity() {
@@ -116,19 +135,13 @@ class MainActivity : ComponentActivity() {
 private fun ShantoRootApp() {
     val auth = remember { Firebase.auth }
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
-    var authLanguage by remember { mutableStateOf(AppLanguage.BILINGUAL) }
+    var authLanguage by remember { mutableStateOf(AppLanguage.ENGLISH) }
 
     val user = currentUser
     if (user == null) {
         AuthScreen(
             language = authLanguage,
-            onCycleLanguage = {
-                authLanguage = when (authLanguage) {
-                    AppLanguage.BILINGUAL -> AppLanguage.BENGALI
-                    AppLanguage.BENGALI -> AppLanguage.ENGLISH
-                    AppLanguage.ENGLISH -> AppLanguage.BILINGUAL
-                }
-            },
+            onCycleLanguage = { authLanguage = AppLanguage.ENGLISH },
             onAuthSuccess = {},
         )
     } else {
@@ -192,6 +205,8 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var activeRoom by remember { mutableStateOf<PartyRoom?>(null) }
+    var isRoomMinimized by remember { mutableStateOf(false) }
+    var roomMicOn by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<ChatThread?>(null) }
     var openAppFormRole by remember { mutableStateOf<UserRole?>(null) }
     var openDashboardRole by remember { mutableStateOf<UserRole?>(null) }
@@ -209,9 +224,33 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
     val vipConfigs = (vipConfigsState as? UiState.Success)?.data ?: ShantoDefaults.defaultVipTiers
     val gameConfigs = (gameConfigsState as? UiState.Success)?.data ?: ShantoDefaults.defaultGames
 
+    val exitCurrentRoom: () -> Unit = {
+        val room = activeRoom
+        val mySeat = (roomSeatsState as? UiState.Success)?.data
+            ?.firstOrNull { it.userId.isNotBlank() && it.userId == vm.currentUserId }
+        if (room != null && mySeat != null) {
+            vm.toggleRoomSeat(room.id, mySeat.seatIndex.toInt(), leave = true, muted = false)
+        }
+        vm.openRoom(null)
+        activeRoom = null
+        isRoomMinimized = false
+        roomMicOn = false
+    }
+
+    val toggleMiniRoomMic: () -> Unit = {
+        val nextMic = !roomMicOn
+        roomMicOn = nextMic
+        val room = activeRoom
+        val mySeat = (roomSeatsState as? UiState.Success)?.data
+            ?.firstOrNull { it.userId.isNotBlank() && it.userId == vm.currentUserId }
+        if (room != null && mySeat != null) {
+            vm.toggleRoomSeat(room.id, mySeat.seatIndex.toInt(), leave = false, muted = !nextMic)
+        }
+    }
+
     CompositionLocalProvider(LocalAppLanguage provides language) {
         when {
-            activeRoom != null -> {
+            activeRoom != null && !isRoomMinimized -> {
                 val room = activeRoom!!
                 LiveRoomScreen(
                     room = room,
@@ -219,18 +258,17 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                     messagesState = roomMessagesState,
                     seatsState = roomSeatsState,
                     gifts = gifts,
-                    onBack = {
-                        vm.openRoom(null)
-                        activeRoom = null
-                    },
+                    micOn = roomMicOn,
+                    onMicChange = { roomMicOn = it },
+                    onMinimize = { isRoomMinimized = true },
+                    onLeave = exitCurrentRoom,
                     onSendMessage = { vm.sendRoomMessage(room.id, it) },
                     onSendGift = { vm.sendGiftInRoom(room.id, room.hostId, it) },
                     onToggleSeat = { idx, leave, muted -> vm.toggleRoomSeat(room.id, idx, leave, muted) },
                     onUpdateYoutube = { vm.updateRoomYoutube(room.id, it) },
                     onEndRoom = {
                         vm.endRoom(room.id) {
-                            vm.openRoom(null)
-                            activeRoom = null
+                            exitCurrentRoom()
                         }
                     },
                     onReportRoom = { r, d -> vm.submitReport("ROOM", room.id, r, d) },
@@ -315,25 +353,38 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                         },
                         bottomBar = {
                             if (!useRail) {
-                                NavigationBar(
-                                    containerColor = VelvetSurface,
-                                    windowInsets = WindowInsets.navigationBars,
-                                ) {
-                                    mainTabs.forEachIndexed { idx, tab ->
-                                        NavigationBarItem(
-                                            selected = selectedTab == idx,
-                                            onClick = { selectedTab = idx },
-                                            icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
-                                            label = { Text(trShort(language, tab.labelEn, tab.labelBn), style = MaterialTheme.typography.labelSmall) },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = ElectricMagenta,
-                                                selectedTextColor = ElectricMagenta,
-                                                indicatorColor = ElectricMagenta.copy(alpha = 0.16f),
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
-                                            modifier = Modifier.testTag(tab.tag),
+                                Column(modifier = Modifier.background(ObsidianBg)) {
+                                    val miniRoom = activeRoom
+                                    if (miniRoom != null && isRoomMinimized) {
+                                        MinimizedRoomBar(
+                                            room = miniRoom,
+                                            micOn = roomMicOn,
+                                            onToggleMic = toggleMiniRoomMic,
+                                            onExpand = { isRoomMinimized = false },
+                                            onExit = exitCurrentRoom,
                                         )
+                                    }
+                                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.65f))
+                                    NavigationBar(
+                                        containerColor = VelvetSurface,
+                                        windowInsets = WindowInsets.navigationBars,
+                                    ) {
+                                        mainTabs.forEachIndexed { idx, tab ->
+                                            NavigationBarItem(
+                                                selected = selectedTab == idx,
+                                                onClick = { selectedTab = idx },
+                                                icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
+                                                label = { Text(trShort(language, tab.labelEn, tab.labelBn), style = MaterialTheme.typography.labelSmall) },
+                                                colors = NavigationBarItemDefaults.colors(
+                                                    selectedIconColor = NeonCyan,
+                                                    selectedTextColor = SnowText,
+                                                    indicatorColor = ElectricMagenta.copy(alpha = 0.28f),
+                                                    unselectedIconColor = MistText.copy(alpha = 0.85f),
+                                                    unselectedTextColor = MistText.copy(alpha = 0.85f),
+                                                ),
+                                                modifier = Modifier.testTag(tab.tag),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -356,12 +407,34 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                             onClick = { selectedTab = idx },
                                             icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
                                             label = { Text(trShort(language, tab.labelEn, tab.labelBn)) },
+                                            colors = NavigationRailItemDefaults.colors(
+                                                selectedIconColor = NeonCyan,
+                                                selectedTextColor = SnowText,
+                                                indicatorColor = ElectricMagenta.copy(alpha = 0.28f),
+                                                unselectedIconColor = MistText.copy(alpha = 0.85f),
+                                                unselectedTextColor = MistText.copy(alpha = 0.85f),
+                                            ),
                                         )
                                     }
                                 }
                             }
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                when (selectedTab) {
+                            AmbientPartyBackground(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .widthIn(max = 720.dp)
+                                        .align(Alignment.TopCenter),
+                                ) {
+                                AnimatedContent(
+                                    targetState = selectedTab,
+                                    transitionSpec = {
+                                        val dir = if (targetState > initialState) 1 else -1
+                                        (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 18 * dir })
+                                            .togetherWith(fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { -it / 24 * dir })
+                                    },
+                                    label = "tab_transition",
+                                ) { currentTab ->
+                                when (currentTab) {
                                     0 -> PartyHomeScreen(
                                         profile = profile,
                                         roomsState = roomsState,
@@ -370,6 +443,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         onOpenRoom = { r ->
                                             vm.openRoom(r.id)
                                             activeRoom = r
+                                            isRoomMinimized = false
                                         },
                                         onCreateRoom = { title, cat, vipOnly, yt ->
                                             vm.createRoom(title, cat, vipOnly, yt) { newId ->
@@ -386,6 +460,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                                 )
                                                 vm.openRoom(newId)
                                                 activeRoom = created
+                                                isRoomMinimized = false
                                             }
                                         },
                                     )
@@ -444,6 +519,21 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         onSignOut = { signOutUser(credentialManager, scope) },
                                         onNotify = vm::postToast,
                                     )
+                                }
+                                }
+                                val railMiniRoom = activeRoom
+                                if (useRail && railMiniRoom != null && isRoomMinimized) {
+                                    MinimizedRoomBar(
+                                        room = railMiniRoom,
+                                        micOn = roomMicOn,
+                                        onToggleMic = toggleMiniRoomMic,
+                                        onExpand = { isRoomMinimized = false },
+                                        onExit = exitCurrentRoom,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .navigationBarsPadding(),
+                                    )
+                                }
                                 }
                             }
                         }

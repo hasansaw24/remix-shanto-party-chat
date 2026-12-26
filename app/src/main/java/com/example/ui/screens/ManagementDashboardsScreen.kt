@@ -135,7 +135,7 @@ fun ManagementDashboardScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("${dashboardRole.badgeEmoji} ${dashboardRole.titleEn} Dashboard", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Text("${dashboardRole.titleBn} ড্যাশবোর্ড", style = MaterialTheme.typography.bodySmall, color = ChampagneGold)
+                    Text("Verified Role Management Panel", style = MaterialTheme.typography.bodySmall, color = ChampagneGold)
                 }
                 RoleBadge(role = myRole)
             }
@@ -149,16 +149,12 @@ fun ManagementDashboardScreen(
             ) {
                 EmptyPartyState(
                     icon = Icons.Filled.Lock,
-                    title = tr(lang, "Backend Verification Required", "ব্যাকএন্ড অনুমোদন প্রয়োজন"),
-                    subtitle = tr(
-                        lang,
-                        "Your account role (${myRole.titleEn}) does not have permission for ${dashboardRole.titleEn} Dashboard. Submit an application form for verified approval.",
-                        "এই ড্যাশবোর্ডের জন্য ${dashboardRole.titleBn} অনুমোদন প্রয়োজন। আবেদন ফর্ম জমা দিন।"
-                    ),
+                    title = tr(lang, "Backend Verification Required"),
+                    subtitle = tr(lang, "Your account role (${myRole.titleEn}) does not have permission for ${dashboardRole.titleEn} Dashboard. Submit an application form for verified approval."),
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { onOpenApplicationForm(dashboardRole) }) {
-                    Text(tr(lang, "Open ${dashboardRole.titleEn} Application Form", "আবেদন ফর্ম খুলুন"))
+                    Text(tr(lang, "Open ${dashboardRole.titleEn} Application Form"))
                 }
             }
             return@Column
@@ -172,10 +168,10 @@ fun ManagementDashboardScreen(
             // Analytics Overview Row
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    AnalyticsTile(tr(lang, "Members", "সদস্য"), "${allUsers.size}", NeonCyan, Modifier.weight(1f))
-                    AnalyticsTile(tr(lang, "Live Rooms", "রুম"), "${rooms.size}", ElectricMagenta, Modifier.weight(1f))
-                    AnalyticsTile(tr(lang, "Agencies", "এজেন্সি"), "${agencies.size}", LiveEmerald, Modifier.weight(1f))
-                    AnalyticsTile(tr(lang, "Pending", "পেন্ডিং"), "${pendingApplications.size}", ChampagneGold, Modifier.weight(1f))
+                    AnalyticsTile(tr(lang, "Members"), "${allUsers.size}", NeonCyan, Modifier.weight(1f))
+                    AnalyticsTile(tr(lang, "Live Rooms"), "${rooms.size}", ElectricMagenta, Modifier.weight(1f))
+                    AnalyticsTile(tr(lang, "Agencies"), "${agencies.size}", LiveEmerald, Modifier.weight(1f))
+                    AnalyticsTile(tr(lang, "Pending"), "${pendingApplications.size}", ChampagneGold, Modifier.weight(1f))
                 }
             }
 
@@ -183,13 +179,13 @@ fun ManagementDashboardScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     if (dashboardRole == UserRole.SUPER_ADMIN || dashboardRole == UserRole.ADMIN) {
-                        Button(onClick = { giftDialog = true }) { Text(tr(lang, "+ Create Gift", "+ নতুন গিফট")) }
+                        Button(onClick = { giftDialog = true }) { Text(tr(lang, "+ Create Gift")) }
                     }
                     if (dashboardRole == UserRole.BD_MANAGER || dashboardRole == UserRole.AGENCY_MANAGER || dashboardRole == UserRole.SUPER_ADMIN) {
                         Button(
                             onClick = { agencyDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = LiveEmerald),
-                        ) { Text(tr(lang, "+ Register Agency", "+ নতুন এজেন্সি"), color = Color(0xFF0A0816)) }
+                        ) { Text(tr(lang, "+ Register Agency"), color = Color(0xFF090B1A)) }
                     }
                 }
             }
@@ -205,10 +201,10 @@ fun ManagementDashboardScreen(
                     }
                 }
                 item {
-                    SectionTitle(tr(lang, "Pending Role Applications (${visibleApps.size})", "পেন্ডিং আবেদনসমূহ (${visibleApps.size})"), ChampagneGold)
+                    SectionTitle(tr(lang, "Pending Role Applications (${visibleApps.size})"), ChampagneGold)
                 }
                 if (visibleApps.isEmpty()) {
-                    item { Text(tr(lang, "No pending applications.", "কোনো পেন্ডিং আবেদন নেই।"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                    item { Text(tr(lang, "No pending applications."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(visibleApps, key = { it.id }) { app ->
                         val canApproveThis = app.requestedRole != UserRole.SUPER_ADMIN.name || isOwner
@@ -225,9 +221,9 @@ fun ManagementDashboardScreen(
                                         onClick = { onReviewApplication(app, true, "Approved") },
                                         enabled = canApproveThis,
                                         colors = ButtonDefaults.buttonColors(containerColor = LiveEmerald),
-                                    ) { Text(tr(lang, "Approve", "অনুমোদন"), color = Color(0xFF0A0816)) }
+                                    ) { Text(tr(lang, "Approve"), color = Color(0xFF090B1A)) }
                                     OutlinedButton(onClick = { onReviewApplication(app, false, "Declined") }) {
-                                        Text(tr(lang, "Reject", "বাতিল"), color = ElectricMagenta)
+                                        Text(tr(lang, "Reject"), color = ElectricMagenta)
                                     }
                                 }
                             }
@@ -239,7 +235,7 @@ fun ManagementDashboardScreen(
             // 2. Super Admin / Admin User Control
             if (dashboardRole == UserRole.SUPER_ADMIN || dashboardRole == UserRole.ADMIN) {
                 item {
-                    SectionTitle(tr(lang, "User Management (${allUsers.size})", "ইউজার পরিচালনা"), NeonCyan)
+                    SectionTitle(tr(lang, "User Management (${allUsers.size})"), NeonCyan)
                 }
                 items(allUsers.take(25), key = { "u_${it.userId}" }) { u ->
                     Surface(color = PlumContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
@@ -267,7 +263,7 @@ fun ManagementDashboardScreen(
 
             // 3. Super Admin VIP & Mini Games Control
             if (dashboardRole == UserRole.SUPER_ADMIN) {
-                item { SectionTitle(tr(lang, "VIP Tiers Control", "ভিআইপি কন্ট্রোল"), ChampagneGold) }
+                item { SectionTitle(tr(lang, "VIP Tiers Control"), ChampagneGold) }
                 items(vipConfigs, key = { "vip_${it.level}" }) { tier ->
                     Surface(color = PlumContainerHigh, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(12.dp)) {
@@ -276,7 +272,7 @@ fun ManagementDashboardScreen(
                         }
                     }
                 }
-                item { SectionTitle(tr(lang, "Mini Games Control", "মিনি গেম কন্ট্রোল"), RoyalViolet) }
+                item { SectionTitle(tr(lang, "Mini Games Control"), RoyalViolet) }
                 items(gameConfigs, key = { "g_${it.id}" }) { g ->
                     Surface(color = PlumContainerHigh, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(12.dp)) {
@@ -289,7 +285,7 @@ fun ManagementDashboardScreen(
 
             // 4. Live Room Management (VD Manager / Admin / Super Admin)
             if (dashboardRole in listOf(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.VD_MANAGER)) {
-                item { SectionTitle(tr(lang, "Live Room & Host Activity (${rooms.size})", "লাইভ রুম ও হোস্ট"), ElectricMagenta) }
+                item { SectionTitle(tr(lang, "Live Room & Host Activity (${rooms.size})"), ElectricMagenta) }
                 items(rooms, key = { "r_${it.id}" }) { r ->
                     Surface(color = PlumContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(12.dp)) {
@@ -298,7 +294,7 @@ fun ManagementDashboardScreen(
                                 Text("${r.parsedCategory.titleEn} • Host: ${r.hostName} • Listeners: ${r.activeListeners}", color = NeonCyan, style = MaterialTheme.typography.labelSmall)
                             }
                             OutlinedButton(onClick = { onEndRoom(r.id) }) {
-                                Text(tr(lang, "End", "বন্ধ"), color = ElectricMagenta)
+                                Text(tr(lang, "End"), color = ElectricMagenta)
                             }
                         }
                     }
@@ -307,7 +303,7 @@ fun ManagementDashboardScreen(
 
             // 5. Agency System (BD Manager / Agency Manager / Super Admin)
             if (dashboardRole in listOf(UserRole.SUPER_ADMIN, UserRole.BD_MANAGER, UserRole.AGENCY_MANAGER)) {
-                item { SectionTitle(tr(lang, "Agencies Directory (${agencies.size})", "এজেন্সি তালিকা"), LiveEmerald) }
+                item { SectionTitle(tr(lang, "Agencies Directory (${agencies.size})"), LiveEmerald) }
                 items(agencies, key = { "ag_${it.id}" }) { ag ->
                     Surface(color = PlumContainer, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, LiveEmerald.copy(alpha = 0.35f)), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -317,11 +313,11 @@ fun ManagementDashboardScreen(
                             }
                             Text("${ag.region} • Manager: ${ag.managerName} • Hosts: ${ag.hostCount}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = { onSelectAgency(ag.id) }) { Text(tr(lang, "Load Hosts", "হোস্ট দেখুন")) }
+                                TextButton(onClick = { onSelectAgency(ag.id) }) { Text(tr(lang, "Load Hosts")) }
                                 val sampleHost = allUsers.firstOrNull { it.userId != profile?.userId }
                                 if (sampleHost != null) {
                                     TextButton(onClick = { onRegisterHost(ag, sampleHost, RoomCategory.VOICE) }) {
-                                        Text(tr(lang, "+ Add ${sampleHost.displayName.take(8)}", "+ হোস্ট যোগ"))
+                                        Text(tr(lang, "+ Add ${sampleHost.displayName.take(8)}"))
                                     }
                                 }
                             }
@@ -329,7 +325,7 @@ fun ManagementDashboardScreen(
                     }
                 }
                 if (agencyHosts.isNotEmpty()) {
-                    item { SectionTitle(tr(lang, "Registered Agency Hosts", "নিবন্ধিত এজেন্সি হোস্ট"), NeonCyan) }
+                    item { SectionTitle(tr(lang, "Registered Agency Hosts"), NeonCyan) }
                     items(agencyHosts, key = { "ah_${it.id}" }) { h ->
                         Surface(color = PlumContainerHigh, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                             Text("${h.displayName} (${h.uniqueUserId}) • ${h.roomType} • ${h.status}", color = Color.White, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
@@ -340,7 +336,7 @@ fun ManagementDashboardScreen(
 
             // 6. Moderation Reports & Audit Logs (Admin / Super Admin)
             if (dashboardRole in listOf(UserRole.SUPER_ADMIN, UserRole.ADMIN)) {
-                item { SectionTitle(tr(lang, "Open Reports (${reports.size})", "ওপেন রিপোর্ট"), ElectricMagenta) }
+                item { SectionTitle(tr(lang, "Open Reports (${reports.size})"), ElectricMagenta) }
                 items(reports, key = { "rep_${it.id}" }) { rep ->
                     Surface(color = PlumContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp)) {
@@ -354,7 +350,7 @@ fun ManagementDashboardScreen(
                     }
                 }
 
-                item { SectionTitle(tr(lang, "Admin Activity Audit Logs", "অ্যাক্টিভিটি লগ"), ChampagneGold) }
+                item { SectionTitle(tr(lang, "Admin Activity Audit Logs"), ChampagneGold) }
                 items(logs.take(15), key = { "log_${it.id}" }) { log ->
                     Surface(color = PlumContainerHigh, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(10.dp)) {
@@ -369,7 +365,6 @@ fun ManagementDashboardScreen(
 
     if (giftDialog) {
         var nameEn by remember { mutableStateOf("") }
-        var nameBn by remember { mutableStateOf("") }
         var emoji by remember { mutableStateOf("🎁") }
         var cost by remember { mutableStateOf("500") }
         var vip by remember { mutableStateOf("1") }
@@ -378,8 +373,7 @@ fun ManagementDashboardScreen(
             title = { Text("Create Virtual Gift") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = nameEn, onValueChange = { nameEn = it }, label = { Text("Gift Name (English)") }, singleLine = true)
-                    OutlinedTextField(value = nameBn, onValueChange = { nameBn = it }, label = { Text("গিফটের নাম (বাংলা)") }, singleLine = true)
+                    OutlinedTextField(value = nameEn, onValueChange = { nameEn = it }, label = { Text("Gift Name") }, singleLine = true)
                     OutlinedTextField(value = emoji, onValueChange = { emoji = it }, label = { Text("Emoji") }, singleLine = true)
                     OutlinedTextField(value = cost, onValueChange = { cost = it }, label = { Text("Coin Cost") }, singleLine = true)
                     OutlinedTextField(value = vip, onValueChange = { vip = it }, label = { Text("Min VIP Level") }, singleLine = true)
@@ -387,7 +381,8 @@ fun ManagementDashboardScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    onCreateGift(nameEn, nameBn, emoji, cost.toLongOrNull() ?: 500L, vip.toLongOrNull() ?: 1L)
+                    val cleanName = nameEn.trim().ifBlank { "Party Gift" }
+                    onCreateGift(cleanName, cleanName, emoji, cost.toLongOrNull() ?: 500L, vip.toLongOrNull() ?: 1L)
                     giftDialog = false
                 }) { Text("Create") }
             },

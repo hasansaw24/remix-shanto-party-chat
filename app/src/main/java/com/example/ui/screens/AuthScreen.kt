@@ -176,11 +176,11 @@ fun AuthScreen(
                     .size(112.dp)
                     .scale(logoScale)
                     .clip(CircleShape)
-                    .border(2.5.dp, Brush.sweepGradient(listOf(ChampagneGold, ElectricMagenta, RoyalViolet, ChampagneGold)), CircleShape),
+                    .border(2.5.dp, Brush.sweepGradient(listOf(NeonCyan, RoyalViolet, ElectricMagenta, ChampagneGold, NeonCyan)), CircleShape),
             ) {
                 PartyAsyncImage(
-                    resId = R.drawable.app_icon_fg,
-                    contentDescription = "SHANTO PARTY Logo",
+                    resId = R.drawable.voxparty_logo,
+                    contentDescription = "VoxParty Logo",
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -188,15 +188,15 @@ fun AuthScreen(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "SHANTO PARTY",
+                text = "VoxParty",
                 style = MaterialTheme.typography.displayLarge,
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = tr(language, "Live Voice • Video • DJ • VIP", "লাইভ ভয়েস • ভিডিও • ডিজে • ভিআইপি"),
+                text = tr(language, "Live Voice • Video • DJ • VIP"),
                 style = MaterialTheme.typography.titleSmall,
-                color = ChampagneGold,
+                color = NeonCyan,
                 textAlign = TextAlign.Center,
             )
 
@@ -223,17 +223,13 @@ fun AuthScreen(
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(
-                            text = tr(language, "10,000 Free Coins + VIP Level 1", "১০,০০০ ফ্রি কয়েন + ভিআইপি লেভেল ১"),
+                            text = tr(language, "10,000 Free Coins + VIP Level 1"),
                             style = MaterialTheme.typography.titleSmall,
                             color = ChampagneGold,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = tr(
-                                language,
-                                "Daily +1,000 Login Bonus • Free Entertainment",
-                                "প্রতিদিন +১,০০০ বোনাস • কোনো আসল টাকা নয়"
-                            ),
+                            text = tr(language, "Daily +1,000 Login Bonus • Free Entertainment"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -247,10 +243,10 @@ fun AuthScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                FeaturePill(Icons.Filled.HeadsetMic, tr(language, "Voice", "ভয়েস"), NeonCyan, Modifier.weight(1f))
-                FeaturePill(Icons.Filled.Videocam, tr(language, "Video", "ভিডিও"), ElectricMagenta, Modifier.weight(1f))
-                FeaturePill(Icons.Filled.CardGiftcard, tr(language, "Gifts", "গিফট"), ChampagneGold, Modifier.weight(1f))
-                FeaturePill(Icons.Filled.Star, tr(language, "VIP", "ভিআইপি"), RoyalViolet, Modifier.weight(1f))
+                FeaturePill(Icons.Filled.HeadsetMic, tr(language, "Voice"), NeonCyan, Modifier.weight(1f))
+                FeaturePill(Icons.Filled.Videocam, tr(language, "Video"), ElectricMagenta, Modifier.weight(1f))
+                FeaturePill(Icons.Filled.CardGiftcard, tr(language, "Gifts"), ChampagneGold, Modifier.weight(1f))
+                FeaturePill(Icons.Filled.Star, tr(language, "VIP"), RoyalViolet, Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(28.dp))
@@ -302,7 +298,7 @@ fun AuthScreen(
                             Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = tr(language, "Sign in with Google", "গুগল (Gmail) দিয়ে লগইন"),
+                                text = tr(language, "Sign in with Google"),
                                 color = Color.White,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
@@ -340,11 +336,7 @@ fun AuthScreen(
                 Icon(Icons.Filled.Shield, contentDescription = null, tint = LiveEmerald, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = tr(
-                        language,
-                        "Secured by Google Auth & Role-Based Cloud Rules",
-                        "গুগল অথ এবং সিকিউর ব্যাকএন্ড দ্বারা সুরক্ষিত"
-                    ),
+                    text = tr(language, "Secured by Google Auth & Role-Based Cloud Rules"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -352,9 +344,9 @@ fun AuthScreen(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Owner: SHANTO • 100% Free Coins (No Real Money / No Cash Withdrawal)",
+                text = "VoxParty • Owner: SHANTO • 100% Free Coins (No Real Money / No Cash Withdrawal)",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }

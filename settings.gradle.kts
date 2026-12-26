@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "SHANTO PARTY"
+rootProject.name = "VoxParty"
 
 include(":app")

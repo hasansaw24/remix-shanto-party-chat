@@ -6,6 +6,12 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,7 +64,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import com.example.core.AppLanguage
@@ -68,9 +78,15 @@ import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.DeepGold
 import com.example.ui.theme.ElectricMagenta
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PlumContainerHigh
+import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
+import com.example.ui.theme.SnowText
+import com.example.ui.theme.StageGlowMagenta
+import com.example.ui.theme.StageGlowViolet
 import com.example.ui.theme.WarmAmber
 import java.text.NumberFormat
 import java.util.Locale
@@ -85,6 +101,119 @@ val PartyPrimaryGradient = Brush.horizontalGradient(
 val GoldVipGradient = Brush.horizontalGradient(
     listOf(ChampagneGold, WarmAmber)
 )
+
+/**
+ * Full-bleed midnight party stage backdrop with subtle radial neon glows
+ * so cards and typography sit on a rich, cohesive atmospheric canvas.
+ */
+@Composable
+fun AmbientPartyBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ObsidianBg)
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(StageGlowViolet, Color.Transparent),
+                        center = Offset(size.width * 0.15f, size.height * 0.08f),
+                        radius = size.maxDimension * 0.48f,
+                    ),
+                    radius = size.maxDimension * 0.48f,
+                    center = Offset(size.width * 0.15f, size.height * 0.08f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(StageGlowMagenta, Color.Transparent),
+                        center = Offset(size.width * 0.92f, size.height * 0.24f),
+                        radius = size.maxDimension * 0.42f,
+                    ),
+                    radius = size.maxDimension * 0.42f,
+                    center = Offset(size.width * 0.92f, size.height * 0.24f),
+                )
+            },
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun LiveWaveIndicator(
+    color: Color = LiveEmerald,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition(label = "live_wave")
+    val bar1 by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "b1",
+    )
+    val bar2 by transition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "b2",
+    )
+    val bar3 by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(380, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "b3",
+    )
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier.height(12.dp),
+    ) {
+        listOf(bar1, bar2, bar3).forEach { fraction ->
+            Box(
+                modifier = Modifier
+                    .width(2.5.dp)
+                    .height((12f * fraction).dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+    }
+}
+
+@Composable
+fun UserAvatar(
+    displayName: String,
+    photoUrl: String,
+    size: Dp = 48.dp,
+    accentBrush: Brush = PartyPrimaryGradient,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(accentBrush),
+    ) {
+        val cleanUrl = photoUrl.trim()
+        if (cleanUrl.startsWith("https://") && !LocalInspectionMode.current) {
+            AsyncImage(
+                model = cleanUrl,
+                contentDescription = displayName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = displayName.ifBlank { "S" }.take(1).uppercase(),
+                color = SnowText,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = (size.value * 0.38f).sp,
+            )
+        }
+    }
+}
 
 @Composable
 fun PartyAsyncImage(
@@ -255,13 +384,9 @@ fun ShantoTopHeader(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = when (lang) {
-                    AppLanguage.ENGLISH -> "SHANTO PARTY • Free Coins"
-                    AppLanguage.BENGALI -> "শান্ত পার্টি • ফ্রি কয়েন"
-                    AppLanguage.BILINGUAL -> "শান্ত পার্টি • SHANTO PARTY"
-                },
+                text = "VoxParty • Free Coins",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MistText,
             )
         }
         CoinPill(coins = coins)
@@ -271,7 +396,7 @@ fun ShantoTopHeader(
         ) {
             Icon(
                 Icons.Filled.Translate,
-                contentDescription = "Switch Language",
+                contentDescription = "Quick Action",
                 tint = NeonCyan,
                 modifier = Modifier.size(22.dp),
             )
@@ -299,22 +424,22 @@ fun EmptyPartyState(
                 .size(72.dp)
                 .clip(CircleShape)
                 .background(PlumContainerHigh)
-                .border(1.dp, RoyalViolet.copy(alpha = 0.4f), CircleShape),
+                .border(1.5.dp, PlumOutline, CircleShape),
         ) {
-            Icon(icon, contentDescription = null, tint = RoyalViolet, modifier = Modifier.size(34.dp))
+            Icon(icon, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(14.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = SnowText,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MistText,
             textAlign = TextAlign.Center,
         )
     }
@@ -388,21 +513,21 @@ fun ReportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Report, contentDescription = null, tint = ElectricMagenta) },
-        title = { Text(tr(lang, "Report $targetType", "রিপোর্ট করুন")) },
+        title = { Text("Report $targetType") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(targetLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text(tr(lang, "Reason", "কারণ")) },
+                    label = { Text("Reason") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = details,
                     onValueChange = { details = it },
-                    label = { Text(tr(lang, "Details (Optional)", "বিস্তারিত")) },
+                    label = { Text("Details (Optional)") },
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -414,11 +539,11 @@ fun ReportDialog(
                 enabled = reason.trim().length >= 2,
                 modifier = Modifier.testTag("submit_report_button"),
             ) {
-                Text(tr(lang, "Submit", "জমা দিন"))
+                Text("Submit")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr(lang, "Cancel", "বাতিল")) }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
