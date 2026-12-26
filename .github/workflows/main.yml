@@ -48,20 +48,50 @@ jobs:
           DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
           PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
         run: |
+          KS_PATH="$PROJECT_DIR/debug.keystore"
+          RESTORED=false
+
           if [ -n "$DEBUG_KEYSTORE" ]; then
-            printf '%s' "$DEBUG_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$PROJECT_DIR/debug.keystore"
-            echo "Decoded debug.keystore from DEBUG_KEYSTORE secret."
-          elif [ -f "$PROJECT_DIR/debug.keystore.base64" ]; then
-            tr -d '[:space:]' < "$PROJECT_DIR/debug.keystore.base64" | base64 -d > "$PROJECT_DIR/debug.keystore"
-            echo "Decoded debug.keystore from $PROJECT_DIR/debug.keystore.base64."
-          elif [ -f debug.keystore.base64 ]; then
-            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > "$PROJECT_DIR/debug.keystore"
-            echo "Decoded debug.keystore from ./debug.keystore.base64."
-          else
-            echo "Error: Neither DEBUG_KEYSTORE secret nor debug.keystore.base64 file is available." >&2
-            exit 1
+            CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr -d '[:space:]' | tr '_-' '/+')"
+            echo "DEBUG_KEYSTORE length after stripping whitespace: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
+            if printf '%s' "$CLEAN_B64" | base64 -d > "$KS_PATH" 2>/dev/null \
+               && keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+              echo "Restored valid debug.keystore from DEBUG_KEYSTORE secret."
+              RESTORED=true
+            else
+              echo "::warning::DEBUG_KEYSTORE secret failed base64/keytool validation (expected 3536 valid base64 chars, no quotes or extra text)."
+              rm -f "$KS_PATH"
+            fi
           fi
-          test -s "$PROJECT_DIR/debug.keystore"
+
+          if [ "$RESTORED" != "true" ]; then
+            for CANDIDATE in "$PROJECT_DIR/debug.keystore.base64" "./debug.keystore.base64"; do
+              if [ -f "$CANDIDATE" ] \
+                 && tr -d '[:space:]' < "$CANDIDATE" | base64 -d > "$KS_PATH" 2>/dev/null \
+                 && keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+                echo "Restored valid debug.keystore from $CANDIDATE."
+                RESTORED=true
+                break
+              fi
+            done
+          fi
+
+          if [ "$RESTORED" != "true" ]; then
+            echo "::warning::Generating fresh debug.keystore for CI build. Note: re-upload exact 3536-char debug.keystore.base64 as DEBUG_KEYSTORE secret if Google Sign-In SHA-1 must match Firebase Console."
+            rm -f "$KS_PATH"
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storetype PKCS12 \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          test -s "$KS_PATH"
 
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
         if: steps.check_wrapper.outputs.present != 'true'
