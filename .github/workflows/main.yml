@@ -25,11 +25,6 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Restore debug keystore
-        run: |
-          test -f debug.keystore.base64
-          base64 -d debug.keystore.base64 > debug.keystore
-
       - name: Check Gradle Wrapper & project root
         id: check_wrapper
         run: |
@@ -47,6 +42,26 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "Gradle wrapper missing in $PROJECT_DIR; will build using Gradle 9.3.1 directly."
           fi
+
+      - name: Restore debug keystore
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+          PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            printf '%s' "$DEBUG_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$PROJECT_DIR/debug.keystore"
+            echo "Decoded debug.keystore from DEBUG_KEYSTORE secret."
+          elif [ -f "$PROJECT_DIR/debug.keystore.base64" ]; then
+            tr -d '[:space:]' < "$PROJECT_DIR/debug.keystore.base64" | base64 -d > "$PROJECT_DIR/debug.keystore"
+            echo "Decoded debug.keystore from $PROJECT_DIR/debug.keystore.base64."
+          elif [ -f debug.keystore.base64 ]; then
+            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > "$PROJECT_DIR/debug.keystore"
+            echo "Decoded debug.keystore from ./debug.keystore.base64."
+          else
+            echo "Error: Neither DEBUG_KEYSTORE secret nor debug.keystore.base64 file is available." >&2
+            exit 1
+          fi
+          test -s "$PROJECT_DIR/debug.keystore"
 
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
         if: steps.check_wrapper.outputs.present != 'true'
