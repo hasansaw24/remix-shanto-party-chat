@@ -44,22 +44,27 @@ jobs:
           fi
 
       - name: Restore debug keystore
+        shell: bash
         env:
           DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
           PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
         run: |
           KS_PATH="$PROJECT_DIR/debug.keystore"
+          mkdir -p "$(dirname "$KS_PATH")"
           RESTORED=false
 
           if [ -n "$DEBUG_KEYSTORE" ]; then
             CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=')"
-            echo "DEBUG_KEYSTORE length after sanitizing: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
-            if printf '%s' "$CLEAN_B64" | base64 -d > "$KS_PATH" 2>/dev/null \
-               && keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+            echo "DEBUG_KEYSTORE sanitized length: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
+            if ! printf '%s' "$CLEAN_B64" | base64 -d > "$KS_PATH" 2>/tmp/b64.err; then
+              echo "::warning::DEBUG_KEYSTORE base64 decode failed: $(cat /tmp/b64.err)"
+              rm -f "$KS_PATH"
+            elif keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/tmp/kt.out 2>&1 \
+                 || keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/tmp/kt.out 2>&1; then
               echo "Restored valid debug.keystore from DEBUG_KEYSTORE secret."
               RESTORED=true
             else
-              echo "::warning::DEBUG_KEYSTORE secret failed base64/keytool validation (expected 3536 valid base64 chars, no quotes or extra text)."
+              echo "::warning::DEBUG_KEYSTORE decoded (${#CLEAN_B64} b64 chars) but keytool check failed: $(head -n 2 /tmp/kt.out | tr '\n' ' ')"
               rm -f "$KS_PATH"
             fi
           fi
@@ -67,8 +72,9 @@ jobs:
           if [ "$RESTORED" != "true" ]; then
             for CANDIDATE in "$PROJECT_DIR/debug.keystore.base64" "./debug.keystore.base64"; do
               if [ -f "$CANDIDATE" ] \
-                 && tr -d '[:space:]' < "$CANDIDATE" | base64 -d > "$KS_PATH" 2>/dev/null \
-                 && keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+                 && tr '_-' '/+' < "$CANDIDATE" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$KS_PATH" 2>/dev/null \
+                 && (keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1 \
+                     || keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1); then
                 echo "Restored valid debug.keystore from $CANDIDATE."
                 RESTORED=true
                 break
@@ -77,9 +83,9 @@ jobs:
           fi
 
           if [ "$RESTORED" != "true" ]; then
-            echo "::warning::Generating fresh debug.keystore for CI build. Note: re-upload exact 3536-char debug.keystore.base64 as DEBUG_KEYSTORE secret if Google Sign-In SHA-1 must match Firebase Console."
+            echo "::warning::Using freshly generated PKCS12 debug.keystore (alias=androiddebugkey, storepass=android) for CI build."
             rm -f "$KS_PATH"
-            keytool -genkeypair -v \
+            keytool -genkeypair \
               -keystore "$KS_PATH" \
               -storetype PKCS12 \
               -storepass android \
@@ -91,9 +97,12 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+          rm -f /tmp/b64.err /tmp/kt.out
           test -s "$KS_PATH"
+          keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey | grep -E 'Alias name|Certificate fingerprint'
 
       - name: Restore google-services.json
+        shell: bash
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
@@ -108,14 +117,18 @@ jobs:
             if [ "$FIRST_CHAR" = "{" ]; then
               printf '%s' "$CLEAN" > "$GS_PATH"
               echo "Wrote $GS_PATH from raw GOOGLE_SERVICES_JSON secret."
-            else
-              printf '%s' "$CLEAN" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$GS_PATH"
+            elif printf '%s' "$CLEAN" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$GS_PATH" 2>/tmp/gs.err; then
               echo "Decoded $GS_PATH from base64 GOOGLE_SERVICES_JSON secret."
+            else
+              echo "::error::GOOGLE_SERVICES_JSON base64 decode failed: $(cat /tmp/gs.err)"
+              rm -f "$GS_PATH" /tmp/gs.err
+              exit 1
             fi
           else
-            echo "::error::Missing $GS_PATH! Download google-services.json from Firebase Console (or AI Studio explorer at app/google-services.json), then either upload it to app/google-services.json on GitHub OR paste its contents into GitHub Secret GOOGLE_SERVICES_JSON."
+            echo "::error::Missing $GS_PATH! Upload app/google-services.json to GitHub OR set GitHub Secret GOOGLE_SERVICES_JSON (raw JSON or base64)."
             exit 1
           fi
+          rm -f /tmp/gs.err
           python3 -c "import json, sys; d=json.load(open(sys.argv[1])); assert 'project_info' in d and 'client' in d, 'Missing project_info or client'; print('Verified valid google-services.json for project:', d['project_info'].get('project_id'))" "$GS_PATH"
 
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
