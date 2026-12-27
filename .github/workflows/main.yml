@@ -52,8 +52,8 @@ jobs:
           RESTORED=false
 
           if [ -n "$DEBUG_KEYSTORE" ]; then
-            CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr -d '[:space:]' | tr '_-' '/+')"
-            echo "DEBUG_KEYSTORE length after stripping whitespace: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
+            CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=')"
+            echo "DEBUG_KEYSTORE length after sanitizing: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
             if printf '%s' "$CLEAN_B64" | base64 -d > "$KS_PATH" 2>/dev/null \
                && keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1; then
               echo "Restored valid debug.keystore from DEBUG_KEYSTORE secret."
