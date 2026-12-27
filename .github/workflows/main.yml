@@ -103,18 +103,20 @@ jobs:
             echo "Found $GS_PATH in checkout."
           elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
             mkdir -p "$(dirname "$GS_PATH")"
-            FIRST_CHAR="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | cut -c1)"
+            CLEAN="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed '1s/^\xef\xbb\xbf//')"
+            FIRST_CHAR="$(printf '%s' "$CLEAN" | tr -d '[:space:]' | cut -c1)"
             if [ "$FIRST_CHAR" = "{" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON" > "$GS_PATH"
+              printf '%s' "$CLEAN" > "$GS_PATH"
               echo "Wrote $GS_PATH from raw GOOGLE_SERVICES_JSON secret."
             else
-              printf '%s' "$GOOGLE_SERVICES_JSON" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$GS_PATH"
+              printf '%s' "$CLEAN" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$GS_PATH"
               echo "Decoded $GS_PATH from base64 GOOGLE_SERVICES_JSON secret."
             fi
-            test -s "$GS_PATH"
           else
-            echo "::warning::$GS_PATH is missing and GOOGLE_SERVICES_JSON secret is not set. Add app/google-services.json to the repo or set the GOOGLE_SERVICES_JSON secret so Firebase works in the APK."
+            echo "::error::Missing $GS_PATH! Download google-services.json from Firebase Console (or AI Studio explorer at app/google-services.json), then either upload it to app/google-services.json on GitHub OR paste its contents into GitHub Secret GOOGLE_SERVICES_JSON."
+            exit 1
           fi
+          python3 -c "import json, sys; d=json.load(open(sys.argv[1])); assert 'project_info' in d and 'client' in d, 'Missing project_info or client'; print('Verified valid google-services.json for project:', d['project_info'].get('project_id'))" "$GS_PATH"
 
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
         if: steps.check_wrapper.outputs.present != 'true'
