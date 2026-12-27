@@ -487,6 +487,7 @@ fun YouTubeEmbedPlayer(
                         return !(scheme == "https" && (host == "www.youtube-nocookie.com" || host == "www.youtube.com" || host == "m.youtube.com"))
                     }
                 }
+                tag = safeId
                 loadUrl(embedUrl)
             }
         },

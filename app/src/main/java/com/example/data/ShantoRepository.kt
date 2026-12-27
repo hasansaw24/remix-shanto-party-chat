@@ -404,12 +404,16 @@ class ShantoRepository(
         val path = "rooms/$roomId/messages"
         return try {
             val uid = requireUserId()
+            if (gift.coinCost !in 1L..10_000L) {
+                return Result.failure(IllegalArgumentException("Gift cost must be between 1 and 10,000 coins"))
+            }
             if (profile.coins < gift.coinCost) {
                 return Result.failure(IllegalStateException("Not enough free coins"))
             }
             if (profile.vipLevel < gift.vipRequired) {
                 return Result.failure(IllegalStateException("Requires VIP Level ${gift.vipRequired}"))
             }
+            val safeGiftName = gift.nameEn.trim().ifBlank { "Gift" }.take(60)
             val newBalance = (profile.coins - gift.coinCost).coerceAtLeast(0L)
             val batch = db.batch()
             batch.update(
@@ -425,10 +429,10 @@ class ShantoRepository(
                     "senderId" to uid,
                     "senderName" to profile.displayName.ifBlank { "Guest" }.take(60),
                     "senderVip" to profile.vipLevel.coerceIn(1L, 10L),
-                    "text" to "Sent ${gift.emoji} ${gift.nameEn}".take(400),
+                    "text" to "Sent ${gift.emoji} $safeGiftName".take(400),
                     "kind" to "GIFT",
                     "giftId" to gift.id.take(64),
-                    "giftName" to gift.nameEn.take(60),
+                    "giftName" to safeGiftName,
                     "giftCost" to gift.coinCost,
                     "createdAt" to FieldValue.serverTimestamp(),
                 )
@@ -440,7 +444,7 @@ class ShantoRepository(
                     "targetUserId" to hostId.take(128),
                     "delta" to -gift.coinCost,
                     "txType" to "GIFT_SENT",
-                    "note" to "Sent ${gift.nameEn} in party room".take(200),
+                    "note" to "Sent $safeGiftName in party room".take(200),
                     "createdAt" to FieldValue.serverTimestamp(),
                 )
             )
@@ -459,6 +463,7 @@ class ShantoRepository(
         val path = "rooms/$roomId/seats/$seatDocId"
         return try {
             val uid = requireUserId()
+            require(seatIndex in 0..7) { "Invalid seat index" }
             val ref = db.collection("rooms").document(roomId).collection("seats").document(seatDocId)
             if (leave) {
                 ref.set(
@@ -598,7 +603,7 @@ class ShantoRepository(
                 ref.update(
                     mapOf(
                         "status" to status,
-                        "friendName" to target.displayName.take(60),
+                        "friendName" to target.displayName.trim().ifBlank { "Member" }.take(60),
                         "friendVip" to target.vipLevel.coerceIn(1L, 10L),
                         "updatedAt" to FieldValue.serverTimestamp(),
                     )
@@ -608,8 +613,8 @@ class ShantoRepository(
                     mapOf(
                         "ownerId" to uid,
                         "friendId" to target.userId,
-                        "friendName" to target.displayName.take(60),
-                        "friendUniqueId" to target.uniqueUserId.take(24),
+                        "friendName" to target.displayName.trim().ifBlank { "Member" }.take(60),
+                        "friendUniqueId" to target.uniqueUserId.trim().ifBlank { "SP-000000" }.take(24),
                         "friendVip" to target.vipLevel.coerceIn(1L, 10L),
                         "status" to status,
                         "createdAt" to FieldValue.serverTimestamp(),

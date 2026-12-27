@@ -98,34 +98,41 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
         return try {
             val uid = base.requireUserId()
             val newStatus = if (approve) "APPROVED" else "REJECTED"
-            db.collection("role_applications").document(application.id).update(
+            val batch = db.batch()
+            batch.update(
+                db.collection("role_applications").document(application.id),
                 mapOf(
                     "status" to newStatus,
                     "reviewedBy" to uid,
                     "reviewNote" to reviewNote.trim().ifBlank { if (approve) "Approved by ${actor.parsedRole.titleEn}" else "Rejected" }.take(300),
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
-            ).await()
+            )
 
             if (approve) {
                 val targetUid = application.applicantId
-                db.collection("admins").document(targetUid).set(
+                if (actor.parsedRole == UserRole.SUPER_ADMIN) {
+                    batch.set(
+                        db.collection("admins").document(targetUid),
+                        mapOf(
+                            "userId" to targetUid,
+                            "role" to application.requestedRole,
+                            "displayName" to application.applicantName.ifBlank { "Staff" }.take(60),
+                            "appointedBy" to uid,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+                batch.update(
+                    db.collection("users").document(targetUid),
                     mapOf(
-                        "userId" to targetUid,
                         "role" to application.requestedRole,
-                        "displayName" to application.applicantName.take(60),
-                        "appointedBy" to uid,
-                        "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp(),
                     )
-                ).await()
-                db.collection("users").document(targetUid).update(
-                    mapOf(
-                        "role" to application.requestedRole,
-                        "updatedAt" to FieldValue.serverTimestamp(),
-                    )
-                ).await()
+                )
             }
+            batch.commit().await()
             writeAdminLog(
                 actor,
                 action = "APP_${newStatus}_${application.requestedRole}",
@@ -182,28 +189,34 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
         val path = "users/${target.userId}"
         return try {
             base.requireUserId()
-            val safeCoins = newCoins.coerceIn(0L, 100_000_000L)
+            val requestedCoins = newCoins.coerceIn(0L, 100_000_000L)
+            val safeDelta = (requestedCoins - target.coins).coerceIn(-1_000_000L, 10_000_000L)
+            val safeCoins = (target.coins + safeDelta).coerceIn(0L, 100_000_000L)
+            val actualDelta = safeCoins - target.coins
             val safeVip = newVipLevel.coerceIn(1L, 10L)
-            val delta = safeCoins - target.coins
-            db.collection("users").document(target.userId).update(
+            val batch = db.batch()
+            batch.update(
+                db.collection("users").document(target.userId),
                 mapOf(
                     "coins" to safeCoins,
                     "vipLevel" to safeVip,
                     "blocked" to blocked,
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
-            ).await()
-            if (delta != 0L) {
-                db.collection("coin_transactions").document().set(
+            )
+            if (actualDelta != 0L) {
+                batch.set(
+                    db.collection("coin_transactions").document(),
                     mapOf(
                         "userId" to target.userId,
-                        "delta" to delta,
+                        "delta" to actualDelta,
                         "txType" to "ADMIN_ADJUST",
                         "note" to "Adjusted by ${actor.parsedRole.titleEn}".take(200),
                         "createdAt" to FieldValue.serverTimestamp(),
                     )
-                ).await()
+                )
             }
+            batch.commit().await()
             writeAdminLog(actor, "USER_CONTROL", target.userId, "Coins=$safeCoins, VIP=$safeVip, Blocked=$blocked")
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -252,7 +265,7 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
                     "nameEn" to nameEn.trim().take(40),
                     "nameBn" to nameBn.trim().take(60),
                     "emoji" to emoji.trim().ifBlank { "🎁" }.take(12),
-                    "coinCost" to coinCost.coerceIn(1L, 1_000_000L),
+                    "coinCost" to coinCost.coerceIn(1L, 10_000L),
                     "category" to "CUSTOM",
                     "vipRequired" to vipRequired.coerceIn(1L, 10L),
                     "active" to true,
@@ -274,19 +287,20 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
         val path = "vip_config/vip_${tier.level}"
         return try {
             base.requireUserId()
-            db.collection("vip_config").document("vip_${tier.level}").set(
+            val safeLevel = tier.level.coerceIn(1L, 10L)
+            db.collection("vip_config").document("vip_$safeLevel").set(
                 mapOf(
-                    "level" to tier.level.coerceIn(1L, 10L),
-                    "titleEn" to tier.titleEn.take(40),
-                    "titleBn" to tier.titleBn.take(60),
-                    "badgeEmoji" to tier.badgeEmoji.take(12),
+                    "level" to safeLevel,
+                    "titleEn" to tier.titleEn.trim().ifBlank { "VIP $safeLevel" }.take(40),
+                    "titleBn" to tier.titleBn.trim().ifBlank { "VIP $safeLevel" }.take(60),
+                    "badgeEmoji" to tier.badgeEmoji.trim().ifBlank { "👑" }.take(12),
                     "minCoins" to tier.minCoins.coerceAtLeast(0L),
-                    "perks" to tier.perks.take(200),
+                    "perks" to tier.perks.trim().ifBlank { "Exclusive VIP perks" }.take(200),
                     "active" to tier.active,
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
-            writeAdminLog(actor, "UPDATE_VIP", "vip_${tier.level}", "${tier.titleEn} (min ${tier.minCoins})")
+            writeAdminLog(actor, "UPDATE_VIP", "vip_$safeLevel", "${tier.titleEn.ifBlank { "VIP $safeLevel" }} (min ${tier.minCoins})")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -297,20 +311,21 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
     }
 
     suspend fun saveGameConfig(actor: UserProfile, gameId: String, config: GameConfig): Result<Unit> {
-        val path = "game_config/$gameId"
+        val safeGameId = gameId.trim().replace(Regex("[^a-zA-Z0-9_\\-]"), "_").ifBlank { "game_custom" }.take(128)
+        val path = "game_config/$safeGameId"
         return try {
             base.requireUserId()
-            db.collection("game_config").document(gameId).set(
+            db.collection("game_config").document(safeGameId).set(
                 mapOf(
-                    "nameEn" to config.nameEn.take(40),
-                    "nameBn" to config.nameBn.take(60),
+                    "nameEn" to config.nameEn.trim().ifBlank { "Mini Game" }.take(40),
+                    "nameBn" to config.nameBn.trim().ifBlank { "Mini Game" }.take(60),
                     "entryCoins" to config.entryCoins.coerceIn(0L, 10000L),
                     "maxWinCoins" to config.maxWinCoins.coerceIn(1L, 100000L),
                     "active" to config.active,
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
-            writeAdminLog(actor, "UPDATE_GAME", gameId, "${config.nameEn} (active=${config.active})")
+            writeAdminLog(actor, "UPDATE_GAME", safeGameId, "${config.nameEn.ifBlank { "Mini Game" }} (active=${config.active})")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -361,7 +376,14 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
-            if (actor.parsedRole != UserRole.USER) {
+            if (actor.parsedRole in setOf(
+                    UserRole.AGENCY_MANAGER,
+                    UserRole.VD_MANAGER,
+                    UserRole.BD_MANAGER,
+                    UserRole.ADMIN,
+                    UserRole.SUPER_ADMIN,
+                )
+            ) {
                 writeAdminLog(actor, "REGISTER_AGENCY", docRef.id, "$cleanName ($code)")
             }
             Result.success(code)
@@ -391,8 +413,8 @@ class ShantoManagementRepository(private val base: ShantoRepository) {
                 db.collection("agencies").document(agency.id).collection("hosts").document(hostUser.userId),
                 mapOf(
                     "userId" to hostUser.userId,
-                    "uniqueUserId" to hostUser.uniqueUserId.take(24),
-                    "displayName" to hostUser.displayName.take(60),
+                    "uniqueUserId" to hostUser.uniqueUserId.trim().ifBlank { "SP-000000" }.take(24),
+                    "displayName" to hostUser.displayName.trim().ifBlank { "Host" }.take(60),
                     "roomType" to mappedRoom,
                     "agencyId" to agency.id.take(64),
                     "managerId" to uid,
