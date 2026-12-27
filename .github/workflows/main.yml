@@ -43,64 +43,6 @@ jobs:
             echo "Gradle wrapper missing in $PROJECT_DIR; will build using Gradle 9.3.1 directly."
           fi
 
-      - name: Restore debug keystore
-        shell: bash
-        env:
-          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
-          PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
-        run: |
-          KS_PATH="$PROJECT_DIR/debug.keystore"
-          mkdir -p "$(dirname "$KS_PATH")"
-          RESTORED=false
-
-          if [ -n "$DEBUG_KEYSTORE" ]; then
-            CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=')"
-            echo "DEBUG_KEYSTORE sanitized length: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
-            if ! printf '%s' "$CLEAN_B64" | base64 -d > "$KS_PATH" 2>/tmp/b64.err; then
-              echo "::warning::DEBUG_KEYSTORE base64 decode failed: $(cat /tmp/b64.err)"
-              rm -f "$KS_PATH"
-            elif keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/tmp/kt.out 2>&1 \
-                 || keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/tmp/kt.out 2>&1; then
-              echo "Restored valid debug.keystore from DEBUG_KEYSTORE secret."
-              RESTORED=true
-            else
-              echo "::warning::DEBUG_KEYSTORE decoded (${#CLEAN_B64} b64 chars) but keytool check failed: $(head -n 2 /tmp/kt.out | tr '\n' ' ')"
-              rm -f "$KS_PATH"
-            fi
-          fi
-
-          if [ "$RESTORED" != "true" ]; then
-            for CANDIDATE in "$PROJECT_DIR/debug.keystore.base64" "./debug.keystore.base64"; do
-              if [ -f "$CANDIDATE" ] \
-                 && tr '_-' '/+' < "$CANDIDATE" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$KS_PATH" 2>/dev/null \
-                 && (keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1 \
-                     || keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey >/dev/null 2>&1); then
-                echo "Restored valid debug.keystore from $CANDIDATE."
-                RESTORED=true
-                break
-              fi
-            done
-          fi
-
-          if [ "$RESTORED" != "true" ]; then
-            echo "::warning::Using freshly generated PKCS12 debug.keystore (alias=androiddebugkey, storepass=android) for CI build."
-            rm -f "$KS_PATH"
-            keytool -genkeypair \
-              -keystore "$KS_PATH" \
-              -storetype PKCS12 \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-          rm -f /tmp/b64.err /tmp/kt.out
-          test -s "$KS_PATH"
-          keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey | grep -E 'Alias name|Certificate fingerprint'
-
       - name: Restore google-services.json
         shell: bash
         env:
@@ -190,6 +132,109 @@ jobs:
           print(f"Verified {gs_path} ({os.path.getsize(gs_path)} bytes) for project {project_id}, packages={pkgs}")
           PY
 
+      - name: Restore debug keystore (SHA-1 verified against google-services.json)
+        shell: bash
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+          PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
+        run: |
+          KS_PATH="$PROJECT_DIR/debug.keystore"
+          GS_PATH="$PROJECT_DIR/app/google-services.json"
+          mkdir -p "$(dirname "$KS_PATH")"
+
+          EXPECTED_SHA1S="$(python3 - "$GS_PATH" <<'PY'
+          import json, sys
+          with open(sys.argv[1], "r", encoding="utf-8-sig") as f:
+              data = json.load(f)
+          expected_pkg = "com.aistudio.shantoparty.bdqrmx"
+          hashes = []
+          for c in data.get("client", []):
+              for o in c.get("oauth_client", []):
+                  if o.get("client_type") == 1:
+                      ai = o.get("android_info", {})
+                      if ai.get("package_name") == expected_pkg and ai.get("certificate_hash"):
+                          hashes.append(ai["certificate_hash"].strip().lower().replace(":", ""))
+          print(" ".join(dict.fromkeys(hashes)))
+          PY
+          )"
+          echo "Expected Firebase SHA-1(s) for com.aistudio.shantoparty.bdqrmx: ${EXPECTED_SHA1S:-<none>}"
+
+          sha1_of() {
+            local file="$1"
+            (keytool -list -v -storetype PKCS12 -keystore "$file" -storepass android -alias androiddebugkey 2>/dev/null \
+              || keytool -list -v -keystore "$file" -storepass android -alias androiddebugkey 2>/dev/null) \
+              | awk -F'SHA1:' '/SHA1:/{gsub(/[ :]/,"",$2); print tolower($2); exit}'
+          }
+
+          sha1_matches() {
+            local s="$1"
+            [ -n "$s" ] && [ -n "$EXPECTED_SHA1S" ] && echo " $EXPECTED_SHA1S " | grep -q " $s "
+          }
+
+          decode_secret_ok=false
+          secret_sha1=""
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=')"
+            echo "DEBUG_KEYSTORE sanitized length: ${#CLEAN_B64} (mod 4 = $((${#CLEAN_B64} % 4)))"
+            if printf '%s' "$CLEAN_B64" | base64 -d > /tmp/secret_debug.keystore 2>/tmp/b64.err; then
+              secret_sha1="$(sha1_of /tmp/secret_debug.keystore || true)"
+              if [ -n "$secret_sha1" ]; then
+                decode_secret_ok=true
+              else
+                echo "::warning::DEBUG_KEYSTORE decoded but keytool check failed."
+              fi
+            else
+              echo "::warning::DEBUG_KEYSTORE base64 decode failed: $(cat /tmp/b64.err)"
+            fi
+          fi
+
+          decode_repo_ok=false
+          repo_sha1=""
+          for CANDIDATE in "$PROJECT_DIR/debug.keystore.base64" "./debug.keystore.base64"; do
+            if [ -f "$CANDIDATE" ] && tr '_-' '/+' < "$CANDIDATE" | tr -cd 'A-Za-z0-9+/=' | base64 -d > /tmp/repo_debug.keystore 2>/dev/null; then
+              repo_sha1="$(sha1_of /tmp/repo_debug.keystore || true)"
+              if [ -n "$repo_sha1" ]; then
+                decode_repo_ok=true
+                break
+              fi
+            fi
+          done
+
+          if [ "$decode_secret_ok" = "true" ] && sha1_matches "$secret_sha1"; then
+            cp -f /tmp/secret_debug.keystore "$KS_PATH"
+            echo "Using DEBUG_KEYSTORE secret (SHA-1 $secret_sha1 matches google-services.json)."
+          elif [ "$decode_repo_ok" = "true" ] && sha1_matches "$repo_sha1"; then
+            cp -f /tmp/repo_debug.keystore "$KS_PATH"
+            if [ "$decode_secret_ok" = "true" ]; then
+              echo "::warning::DEBUG_KEYSTORE secret SHA-1 ($secret_sha1) does NOT match google-services.json ($EXPECTED_SHA1S); using matching repo debug.keystore.base64 ($repo_sha1) so Google Sign-In stays working."
+            else
+              echo "Using repo debug.keystore.base64 (SHA-1 $repo_sha1 matches google-services.json)."
+            fi
+          elif [ "$decode_secret_ok" = "true" ]; then
+            cp -f /tmp/secret_debug.keystore "$KS_PATH"
+            echo "::warning::Keystore SHA-1 ($secret_sha1) does NOT match google-services.json ($EXPECTED_SHA1S). Add $secret_sha1 in Firebase Console to avoid [16] Account reauth failed."
+          elif [ "$decode_repo_ok" = "true" ]; then
+            cp -f /tmp/repo_debug.keystore "$KS_PATH"
+            echo "::warning::Repo debug.keystore.base64 SHA-1 ($repo_sha1) does NOT match google-services.json ($EXPECTED_SHA1S). Add $repo_sha1 in Firebase Console to avoid [16] Account reauth failed."
+          else
+            echo "::warning::Using freshly generated PKCS12 debug.keystore (alias=androiddebugkey, storepass=android) for CI build. Register its SHA-1 in Firebase Console for Google Sign-In."
+            rm -f "$KS_PATH"
+            keytool -genkeypair \
+              -keystore "$KS_PATH" \
+              -storetype PKCS12 \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          rm -f /tmp/b64.err /tmp/secret_debug.keystore /tmp/repo_debug.keystore
+          test -s "$KS_PATH"
+          keytool -list -keystore "$KS_PATH" -storepass android -alias androiddebugkey | grep -E 'Alias name|Certificate fingerprint'
+
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
         if: steps.check_wrapper.outputs.present != 'true'
         uses: gradle/actions/setup-gradle@v4
@@ -206,6 +251,35 @@ jobs:
         if: steps.check_wrapper.outputs.present != 'true'
         working-directory: ${{ steps.check_wrapper.outputs.project_dir }}
         run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK SHA-1 against google-services.json
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
+        run: |
+          APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          GS_PATH="$PROJECT_DIR/app/google-services.json"
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ] && [ -s "$APK_PATH" ]; then
+            APK_SHA1="$("$APKSIGNER" verify --print-certs "$APK_PATH" | awk -F'SHA-1 digest:' '/SHA-1 digest:/{gsub(/[ :]/,"",$2); print tolower($2); exit}')"
+            echo "Built APK SHA-1: $APK_SHA1"
+            python3 - "$GS_PATH" "$APK_SHA1" <<'PY'
+          import json, sys
+          with open(sys.argv[1], "r", encoding="utf-8-sig") as f:
+              data = json.load(f)
+          apk_sha1 = sys.argv[2].strip().lower()
+          expected = [
+              o["android_info"]["certificate_hash"].strip().lower().replace(":", "")
+              for c in data.get("client", [])
+              for o in c.get("oauth_client", [])
+              if o.get("client_type") == 1 and o.get("android_info", {}).get("package_name") == "com.aistudio.shantoparty.bdqrmx"
+          ]
+          if expected and apk_sha1 not in expected:
+              print(f"::warning::Built APK SHA-1 ({apk_sha1}) does not match Firebase google-services.json ({expected}). Google Sign-In will fail with [16] Account reauth failed until registered.")
+          else:
+              print(f"Verified APK SHA-1 ({apk_sha1}) matches Firebase google-services.json.")
+          PY
+          fi
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4

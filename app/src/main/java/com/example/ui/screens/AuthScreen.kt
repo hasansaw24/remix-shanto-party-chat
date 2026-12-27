@@ -33,6 +33,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
@@ -61,9 +63,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -104,7 +110,10 @@ fun AuthScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var diagnosticSha1 by remember { mutableStateOf<String?>(null) }
+    var copiedSha1 by remember { mutableStateOf(false) }
     var autoSignInJob by remember { mutableStateOf<Job?>(null) }
+    var signInJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
         autoSignInJob = attemptAutoSignIn(
@@ -350,22 +359,31 @@ fun AuthScreen(
                 onClick = {
                     autoSignInJob?.cancel()
                     autoSignInJob = null
+                    signInJob?.cancel()
                     errorMsg = null
+                    diagnosticSha1 = null
+                    copiedSha1 = false
                     isLoading = true
-                    onGoogleSignInClicked(
+                    signInJob = onGoogleSignInClicked(
                         context = context,
                         credentialManager = credentialManager,
                         scope = scope,
                         onAuthSuccess = {
                             isLoading = false
+                            signInJob = null
                             onAuthSuccess()
                         },
                         onAuthError = { msg ->
                             isLoading = false
+                            signInJob = null
                             errorMsg = msg
                         },
                         onAuthCancelled = {
                             isLoading = false
+                            signInJob = null
+                        },
+                        onDiagnosticSha1 = { sha1 ->
+                            diagnosticSha1 = sha1
                         },
                     )
                 },
@@ -425,15 +443,68 @@ fun AuthScreen(
                     color = CoralAlert.copy(alpha = 0.14f),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, CoralAlert.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("auth_error_card"),
                 ) {
-                    Text(
-                        text = errorMsg.orEmpty(),
-                        color = Color(0xFFFFB5C0),
-                        style = MaterialTheme.typography.bodySmall,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center,
-                    )
+                    ) {
+                        Text(
+                            text = errorMsg.orEmpty(),
+                            color = Color(0xFFFFB5C0),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
+                        val sha1 = diagnosticSha1
+                        if (!sha1.isNullOrBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Surface(
+                                color = VoidObsidian.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, CardBorder),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Installed Build SHA-1",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MetallicGold,
+                                        )
+                                        Text(
+                                            text = sha1,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 10.sp,
+                                            ).tabular(),
+                                            color = SnowText,
+                                            maxLines = 2,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            cm?.setPrimaryClip(ClipData.newPlainText("VoxParty SHA-1", sha1))
+                                            copiedSha1 = true
+                                        },
+                                        modifier = Modifier.testTag("copy_sha1_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (copiedSha1) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                            contentDescription = if (copiedSha1) "SHA-1 copied" else "Copy SHA-1 fingerprint",
+                                            tint = if (copiedSha1) NeonEmerald else MetallicGold,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
