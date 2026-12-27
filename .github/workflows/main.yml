@@ -108,28 +108,87 @@ jobs:
           PROJECT_DIR: ${{ steps.check_wrapper.outputs.project_dir }}
         run: |
           GS_PATH="$PROJECT_DIR/app/google-services.json"
+          mkdir -p "$(dirname "$GS_PATH")"
+
           if [ -s "$GS_PATH" ]; then
-            echo "Found $GS_PATH in checkout."
-          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            mkdir -p "$(dirname "$GS_PATH")"
-            CLEAN="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed '1s/^\xef\xbb\xbf//')"
-            FIRST_CHAR="$(printf '%s' "$CLEAN" | tr -d '[:space:]' | cut -c1)"
-            if [ "$FIRST_CHAR" = "{" ]; then
-              printf '%s' "$CLEAN" > "$GS_PATH"
-              echo "Wrote $GS_PATH from raw GOOGLE_SERVICES_JSON secret."
-            elif printf '%s' "$CLEAN" | tr '_-' '/+' | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$GS_PATH" 2>/tmp/gs.err; then
-              echo "Decoded $GS_PATH from base64 GOOGLE_SERVICES_JSON secret."
+            echo "Found physical $GS_PATH in checkout."
+          else
+            FOUND_GS=""
+            for CANDIDATE in \
+              "$PROJECT_DIR/google-services.json" \
+              "./google-services.json" \
+              "./app/google-services.json" \
+              "$PROJECT_DIR/app/src/debug/google-services.json"; do
+              if [ -s "$CANDIDATE" ]; then
+                FOUND_GS="$CANDIDATE"
+                break
+              fi
+            done
+            if [ -z "$FOUND_GS" ]; then
+              FOUND_GS="$(find . -maxdepth 5 -name 'google-services.json' -size +0c 2>/dev/null | head -n 1 || true)"
+            fi
+
+            if [ -n "$FOUND_GS" ]; then
+              cp -f "$FOUND_GS" "$GS_PATH"
+              echo "Copied $FOUND_GS -> $GS_PATH."
+            elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              python3 - "$GS_PATH" <<'PY'
+          import base64, json, os, re, sys
+
+          out_path = sys.argv[1]
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          text = raw.lstrip("\ufeff").strip()
+          if len(text) >= 2 and text[0] == text[-1] and text[0] in ('"', "'"):
+              text = text[1:-1].strip()
+
+          if text.startswith("{"):
+              content = text.encode("utf-8")
+              mode = "raw JSON"
+          else:
+              b64 = re.sub(r"[^A-Za-z0-9+/=]", "", text.replace("_", "/").replace("-", "+"))
+              pad = (-len(b64)) % 4
+              if pad:
+                  b64 += "=" * pad
+              try:
+                  content = base64.b64decode(b64, validate=True)
+              except Exception as exc:
+                  print(f"::error::GOOGLE_SERVICES_JSON base64 decode failed: {exc}")
+                  sys.exit(1)
+              mode = "base64"
+
+          with open(out_path, "wb") as f:
+              f.write(content)
+          print(f"Wrote {out_path} from GOOGLE_SERVICES_JSON secret ({mode}).")
+          PY
             else
-              echo "::error::GOOGLE_SERVICES_JSON base64 decode failed: $(cat /tmp/gs.err)"
-              rm -f "$GS_PATH" /tmp/gs.err
+              echo "::error::Missing $GS_PATH! Commit app/google-services.json to GitHub OR set GitHub Secret GOOGLE_SERVICES_JSON (raw JSON or base64)."
               exit 1
             fi
-          else
-            echo "::error::Missing $GS_PATH! Upload app/google-services.json to GitHub OR set GitHub Secret GOOGLE_SERVICES_JSON (raw JSON or base64)."
-            exit 1
           fi
-          rm -f /tmp/gs.err
-          python3 -c "import json, sys; d=json.load(open(sys.argv[1])); assert 'project_info' in d and 'client' in d, 'Missing project_info or client'; print('Verified valid google-services.json for project:', d['project_info'].get('project_id'))" "$GS_PATH"
+
+          python3 - "$GS_PATH" <<'PY'
+          import json, os, sys
+
+          gs_path = sys.argv[1]
+          assert os.path.isfile(gs_path) and os.path.getsize(gs_path) > 0, f"{gs_path} is missing or empty"
+          with open(gs_path, "r", encoding="utf-8-sig") as f:
+              data = json.load(f)
+          project_id = data.get("project_info", {}).get("project_id")
+          clients = data.get("client", [])
+          assert project_id and clients, "Invalid google-services.json: missing project_info.project_id or client"
+          expected_pkg = "com.aistudio.shantoparty.bdqrmx"
+          pkgs = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in clients]
+          if expected_pkg not in pkgs:
+              print(f"::warning::google-services.json package_name {pkgs} does not include {expected_pkg}")
+          has_web_client = any(
+              o.get("client_type") == 3
+              for c in clients
+              for o in c.get("oauth_client", [])
+          )
+          if not has_web_client:
+              print("::warning::google-services.json has no client_type=3 OAuth client (R.string.default_web_client_id may be missing)")
+          print(f"Verified {gs_path} ({os.path.getsize(gs_path)} bytes) for project {project_id}, packages={pkgs}")
+          PY
 
       - name: Set up Gradle 9.3.1 (fallback if wrapper missing)
         if: steps.check_wrapper.outputs.present != 'true'
