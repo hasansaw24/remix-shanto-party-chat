@@ -88,8 +88,8 @@ import com.example.data.PartyRoom
 import com.example.data.ShantoDefaults
 import com.example.data.ShantoRepository
 import com.example.data.UserRole
-import com.example.data.authStateFlow
 import com.example.data.signOutUser
+import com.google.firebase.auth.FirebaseAuth
 import com.example.ui.components.AmbientPartyBackground
 import com.example.ui.components.MinimizedRoomBar
 import com.example.data.EarningTier
@@ -152,15 +152,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ShantoRootApp() {
     val auth = remember { Firebase.auth }
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var currentUser by remember { mutableStateOf(auth.currentUser) }
     var authLanguage by remember { mutableStateOf(AppLanguage.ENGLISH) }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
+        }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
 
     val user = currentUser
     if (user == null) {
         AuthScreen(
             language = authLanguage,
             onCycleLanguage = { authLanguage = AppLanguage.ENGLISH },
-            onAuthSuccess = {},
+            onAuthSuccess = { currentUser = auth.currentUser },
         )
     } else {
         key(user.uid) {

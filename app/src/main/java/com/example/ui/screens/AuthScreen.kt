@@ -74,6 +74,7 @@ import com.example.core.tr
 import com.example.data.EarningTier
 import com.example.data.attemptAutoSignIn
 import com.example.data.onGoogleSignInClicked
+import kotlinx.coroutines.Job
 import com.example.ui.components.AmbientPartyBackground
 import com.example.ui.components.PartyPrimaryGradient
 import com.example.ui.components.VoxPartyHexEmblem
@@ -103,9 +104,10 @@ fun AuthScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var autoSignInJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
+        autoSignInJob = attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             scope = scope,
@@ -346,6 +348,8 @@ fun AuthScreen(
             // Primary Metallic Gold Google Sign-In Button
             Button(
                 onClick = {
+                    autoSignInJob?.cancel()
+                    autoSignInJob = null
                     errorMsg = null
                     isLoading = true
                     onGoogleSignInClicked(
@@ -381,11 +385,20 @@ fun AuthScreen(
                         .background(PartyPrimaryGradient, RoundedCornerShape(16.dp)),
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            color = VoidObsidian,
-                            strokeWidth = 2.5.dp,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                color = VoidObsidian,
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = tr(language, "Signing in..."),
+                                color = VoidObsidian,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
