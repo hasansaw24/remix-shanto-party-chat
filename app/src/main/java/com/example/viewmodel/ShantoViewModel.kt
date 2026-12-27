@@ -184,12 +184,14 @@ class ShantoViewModel(
         }
     }
 
-    fun setLanguage(@Suppress("UNUSED_PARAMETER") lang: AppLanguage) {
-        _language.value = AppLanguage.ENGLISH
+    fun setLanguage(lang: AppLanguage) {
+        _language.value = lang
     }
 
     fun cycleLanguage() {
-        _language.value = AppLanguage.ENGLISH
+        val entries = AppLanguage.entries
+        val nextIdx = (entries.indexOf(_language.value) + 1) % entries.size
+        _language.value = entries[nextIdx]
     }
 
     fun consumeToast() {

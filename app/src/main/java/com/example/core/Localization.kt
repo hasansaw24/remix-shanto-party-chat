@@ -2,8 +2,17 @@ package com.example.core
 
 import androidx.compose.runtime.compositionLocalOf
 
-enum class AppLanguage(val label: String) {
-    ENGLISH("English"),
+enum class AppLanguage(
+    val label: String,
+    val code: String,
+    val regionTag: String,
+    val previewGreeting: String,
+) {
+    ENGLISH("English", "EN", "US", "Welcome to VoxParty"),
+    FRENCH("Français", "FR", "FR", "Bienvenue sur VoxParty"),
+    SPANISH("Español", "ES", "ES", "Bienvenido a VoxParty"),
+    ARABIC("العربية", "AR", "AE", "مرحباً بك في VoxParty"),
+    BENGALI("বাংলা", "BN", "BD", "VoxParty-তে স্বাগতম"),
 }
 
 val LocalAppLanguage = compositionLocalOf { AppLanguage.ENGLISH }

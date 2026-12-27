@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,12 +29,13 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.HorizontalDivider
@@ -92,7 +94,12 @@ import com.example.data.signOutUser
 import com.google.firebase.auth.FirebaseAuth
 import com.example.ui.components.AmbientPartyBackground
 import com.example.ui.components.MinimizedRoomBar
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
 import com.example.data.EarningTier
+import com.example.data.MeHubPreferences
 import com.example.data.WalletEconomics
 import com.example.data.WalletLocalStore
 import com.example.ui.screens.AuthScreen
@@ -105,7 +112,9 @@ import com.example.ui.screens.PrivateChatDetailScreen
 import com.example.ui.screens.ProfileHubScreen
 import com.example.ui.screens.RoleApplicationFormScreen
 import com.example.ui.screens.RoleHierarchyScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SocialChatScreen
+import com.example.ui.screens.UserProfileDetailScreen
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ElectricMagenta
 import com.example.ui.theme.GlassSurfaceHigh
@@ -132,9 +141,8 @@ private data class NavTab(
 private val mainTabs = listOf(
     NavTab("Live", "Live", Icons.Filled.HeadsetMic, "nav_live"),
     NavTab("Explore", "Explore", Icons.Filled.Explore, "nav_explore"),
-    NavTab("Wallet", "Wallet", Icons.Filled.AccountBalanceWallet, "nav_wallet"),
     NavTab("Messages", "Messages", Icons.Filled.ChatBubble, "nav_messages"),
-    NavTab("Profile", "Profile", Icons.Filled.Person, "nav_profile"),
+    NavTab("Me", "Me", Icons.Filled.Person, "nav_me"),
 )
 
 class MainActivity : ComponentActivity() {
@@ -253,14 +261,23 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
     var openAppFormRole by remember { mutableStateOf<UserRole?>(null) }
     var openDashboardRole by remember { mutableStateOf<UserRole?>(null) }
     var showRoleHierarchy by remember { mutableStateOf(false) }
+    var showWallet by remember { mutableStateOf(false) }
+    var showProfileDetail by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     val walletStore = remember(context) { WalletLocalStore(context.applicationContext) }
     var walletSnapshot by remember(vm.currentUserId) { mutableStateOf(walletStore.load(vm.currentUserId)) }
+    val meHubPrefs = remember(context) { MeHubPreferences(context.applicationContext) }
+    var meHubSnapshot by remember(vm.currentUserId) { mutableStateOf(meHubPrefs.load(vm.currentUserId)) }
 
     val profile = (profileState as? UiState.Success)?.data
     val gifts = (giftsState as? UiState.Success)?.data ?: ShantoDefaults.defaultGifts
     val allUsers = (usersState as? UiState.Success)?.data.orEmpty()
     val rooms = (roomsState as? UiState.Success)?.data.orEmpty()
+    val friendsList = (friendsState as? UiState.Success)?.data.orEmpty()
+    val friendsCount = friendsList.count { it.status == "FRIEND" }
+    val blockedEdges = friendsList.filter { it.status == "BLOCKED" }
+    val userEmail = Firebase.auth.currentUser?.email.orEmpty()
     val myApps = (myAppsState as? UiState.Success)?.data.orEmpty()
     val pendingApps = (pendingAppsState as? UiState.Success)?.data.orEmpty()
     val agencies = (agenciesState as? UiState.Success)?.data.orEmpty()
@@ -398,6 +415,157 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                 )
             }
 
+            showWallet -> {
+                BackHandler { showWallet = false }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ObsidianBg)
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        IconButton(
+                            onClick = { showWallet = false },
+                            modifier = Modifier.testTag("wallet_back_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = SnowText,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Wallet & Earnings",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SnowText,
+                        )
+                    }
+                    EarnWalletScreen(
+                        profile = profile,
+                        coinHistoryState = coinHistoryState,
+                        walletSnapshot = walletSnapshot,
+                        onCycleLanguage = vm::cycleLanguage,
+                        onClaimDailyBonus = {
+                            walletSnapshot = walletStore.recordClaimedStreak(vm.currentUserId, profile?.lastDailyClaimDay)
+                            vm.claimDailyBonus()
+                        },
+                        onSubmitKyc = { name, docType, last4 ->
+                            walletSnapshot = walletStore.submitKyc(vm.currentUserId, name, docType, last4)
+                            vm.postToast("KYC submitted for review (preview)")
+                        },
+                        onRequestPayout = { gems, method, account ->
+                            val tier = EarningTier.resolve(profile)
+                            val netUsd = WalletEconomics.netUsdAfterFee(gems, tier)
+                            walletSnapshot = walletStore.queuePayoutHold(
+                                userId = vm.currentUserId,
+                                gemsAmount = gems,
+                                netUsd = netUsd,
+                                feePercent = tier.platformFeePercent,
+                                method = method,
+                                accountInput = account,
+                            )
+                            vm.postToast("Queued ${WalletEconomics.formatUsd(netUsd)} into 72h anti-fraud hold")
+                        },
+                        onNotify = vm::postToast,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            showProfileDetail -> {
+                UserProfileDetailScreen(
+                    profile = profile,
+                    isOwner = vm.isOwner,
+                    friendsCount = friendsCount,
+                    snapshot = meHubSnapshot,
+                    onBack = { showProfileDetail = false },
+                    onCycleSeason = {
+                        meHubSnapshot = meHubPrefs.cycleSeasonalTheme(vm.currentUserId)
+                    },
+                    onUpdateIdentity = { name, bio, frame, gender, region ->
+                        meHubSnapshot = meHubPrefs.updateIdentity(vm.currentUserId, gender, region)
+                        vm.updateProfile(
+                            name = name,
+                            bio = bio,
+                            frame = frame,
+                            hideOnline = profile?.privacyHideOnline ?: false,
+                            allowDm = profile?.privacyAllowDm ?: true,
+                        )
+                    },
+                    onAddWallOfFameSlot = { item ->
+                        meHubSnapshot = meHubPrefs.addWallOfFameSlot(vm.currentUserId, item)
+                        vm.postToast("Added '${item.title}' to Wall of Fame")
+                    },
+                    onRemoveWallOfFameSlot = { id ->
+                        meHubSnapshot = meHubPrefs.removeWallOfFameSlot(vm.currentUserId, id)
+                    },
+                    onAddAlbumUri = { uri ->
+                        meHubSnapshot = meHubPrefs.addAlbumUri(vm.currentUserId, uri)
+                        vm.postToast("Photo added to Album")
+                    },
+                    onRemoveAlbumUri = { uri ->
+                        meHubSnapshot = meHubPrefs.removeAlbumUri(vm.currentUserId, uri)
+                    },
+                    onNotify = vm::postToast,
+                )
+            }
+
+            showSettings -> {
+                SettingsScreen(
+                    language = language,
+                    profile = profile,
+                    userEmail = userEmail,
+                    userId = vm.currentUserId,
+                    snapshot = meHubSnapshot,
+                    blockedEdges = blockedEdges,
+                    updateState = updateState,
+                    onBack = { showSettings = false },
+                    onSetLanguage = vm::setLanguage,
+                    onToggleSystemFilePicker = { enabled ->
+                        meHubSnapshot = meHubPrefs.setUseSystemFilePicker(vm.currentUserId, enabled)
+                        vm.postToast(if (enabled) "System file picker enabled" else "In-app picker enabled")
+                    },
+                    onVerifySecurityCode = { code ->
+                        meHubPrefs.verifySecurityCode(vm.currentUserId, code)
+                    },
+                    onSaveSecurityCode = { code ->
+                        meHubSnapshot = meHubPrefs.setSecurityCode(vm.currentUserId, code)
+                        vm.postToast("Security code updated")
+                    },
+                    onVerifyVaultPassword = { password ->
+                        meHubPrefs.verifyVaultPassword(vm.currentUserId, password)
+                    },
+                    onSaveVaultPassword = { password ->
+                        meHubSnapshot = meHubPrefs.setVaultPassword(vm.currentUserId, password)
+                        vm.postToast("Password updated")
+                    },
+                    onUnblockUser = { targetId ->
+                        vm.removeFriend(targetId)
+                        vm.postToast("Account removed from blacklist")
+                    },
+                    onCheckForUpdates = {
+                        updateController.checkForUpdates(
+                            launcher = updateLauncher,
+                            manual = true,
+                            autoStartFlow = true,
+                        )
+                    },
+                    onSignOut = {
+                        showSettings = false
+                        signOutUser(credentialManager, scope)
+                    },
+                    onNotify = vm::postToast,
+                )
+            }
+
             else -> {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ObsidianBg)) {
                     val useRail = maxWidth >= 600.dp
@@ -510,7 +678,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                             activeRoomStartedAtMs = System.currentTimeMillis()
                                             isRoomMinimized = false
                                         },
-                                        onOpenWallet = { selectedTab = 2 },
+                                        onOpenWallet = { showWallet = true },
                                         onCreateRoom = { title, cat, vipOnly, yt ->
                                             vm.createRoom(title, cat, vipOnly, yt) { newId ->
                                                 val created = PartyRoom(
@@ -541,36 +709,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         onPlayGame = vm::playMiniGame,
                                     )
 
-                                    2 -> EarnWalletScreen(
-                                        profile = profile,
-                                        coinHistoryState = coinHistoryState,
-                                        walletSnapshot = walletSnapshot,
-                                        onCycleLanguage = vm::cycleLanguage,
-                                        onClaimDailyBonus = {
-                                            walletSnapshot = walletStore.recordClaimedStreak(vm.currentUserId, profile?.lastDailyClaimDay)
-                                            vm.claimDailyBonus()
-                                        },
-                                        onSubmitKyc = { name, docType, last4 ->
-                                            walletSnapshot = walletStore.submitKyc(vm.currentUserId, name, docType, last4)
-                                            vm.postToast("KYC submitted for review (preview)")
-                                        },
-                                        onRequestPayout = { gems, method, account ->
-                                            val tier = EarningTier.resolve(profile)
-                                            val netUsd = WalletEconomics.netUsdAfterFee(gems, tier)
-                                            walletSnapshot = walletStore.queuePayoutHold(
-                                                userId = vm.currentUserId,
-                                                gemsAmount = gems,
-                                                netUsd = netUsd,
-                                                feePercent = tier.platformFeePercent,
-                                                method = method,
-                                                accountInput = account,
-                                            )
-                                            vm.postToast("Queued ${WalletEconomics.formatUsd(netUsd)} into 72h anti-fraud hold")
-                                        },
-                                        onNotify = vm::postToast,
-                                    )
-
-                                    3 -> SocialChatScreen(
+                                    2 -> SocialChatScreen(
                                         profile = profile,
                                         publicUsersState = usersState,
                                         friendsState = friendsState,
@@ -597,29 +736,49 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         onReportUser = { id, reason, details -> vm.submitReport("USER", id, reason, details) },
                                     )
 
-                                    4 -> ProfileHubScreen(
+                                    3 -> ProfileHubScreen(
                                         profile = profile,
                                         isOwner = vm.isOwner,
+                                        friendsCount = friendsCount,
                                         coinHistoryState = coinHistoryState,
-                                        vipConfigs = vipConfigs,
-                                        onSetLanguage = vm::setLanguage,
-                                        onCycleLanguage = vm::cycleLanguage,
-                                        onUpdateProfile = vm::updateProfile,
-                                        onOpenApplicationForm = { openAppFormRole = it },
+                                        snapshot = meHubSnapshot,
+                                        onOpenProfileDetail = { showProfileDetail = true },
+                                        onOpenWallet = { showWallet = true },
+                                        onOpenSettings = { showSettings = true },
                                         onOpenDashboard = { openDashboardRole = it },
                                         onOpenRoleHierarchy = { showRoleHierarchy = true },
-                                        onSignOut = { signOutUser(credentialManager, scope) },
-                                        onNotify = vm::postToast,
-                                        updateState = updateState,
-                                        onCheckForUpdates = {
-                                            updateController.checkForUpdates(
-                                                launcher = updateLauncher,
-                                                manual = true,
-                                                autoStartFlow = true,
+                                        onCycleSeason = {
+                                            meHubSnapshot = meHubPrefs.cycleSeasonalTheme(vm.currentUserId)
+                                        },
+                                        onUpdateIdentity = { name, bio, frame, gender, region ->
+                                            meHubSnapshot = meHubPrefs.updateIdentity(vm.currentUserId, gender, region)
+                                            vm.updateProfile(
+                                                name = name,
+                                                bio = bio,
+                                                frame = frame,
+                                                hideOnline = profile?.privacyHideOnline ?: false,
+                                                allowDm = profile?.privacyAllowDm ?: true,
                                             )
                                         },
-                                        onStartUpdate = { updateController.startAvailableUpdate(updateLauncher) },
-                                        onCompleteUpdate = { updateController.completeDownloadedUpdate() },
+                                        onUpdateChatPrice = { coins ->
+                                            meHubSnapshot = meHubPrefs.setChatPrice(vm.currentUserId, coins)
+                                            vm.postToast("Chat price set to $coins Coins/min")
+                                        },
+                                        onAddWallOfFameSlot = { item ->
+                                            meHubSnapshot = meHubPrefs.addWallOfFameSlot(vm.currentUserId, item)
+                                            vm.postToast("Added '${item.title}' to Wall of Fame")
+                                        },
+                                        onRemoveWallOfFameSlot = { id ->
+                                            meHubSnapshot = meHubPrefs.removeWallOfFameSlot(vm.currentUserId, id)
+                                        },
+                                        onAddAlbumUri = { uri ->
+                                            meHubSnapshot = meHubPrefs.addAlbumUri(vm.currentUserId, uri)
+                                            vm.postToast("Photo added to Album")
+                                        },
+                                        onRemoveAlbumUri = { uri ->
+                                            meHubSnapshot = meHubPrefs.removeAlbumUri(vm.currentUserId, uri)
+                                        },
+                                        onNotify = vm::postToast,
                                     )
                                 }
                                 }
