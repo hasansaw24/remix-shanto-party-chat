@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,20 +68,28 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.core.AppLanguage
+import com.example.core.InAppUpdateState
 import com.example.core.LocalAppLanguage
 import com.example.core.UiState
 import com.example.core.tr
 import com.example.data.CoinTransaction
+import com.example.data.EarningTier
+import com.example.data.SvipSpec
 import com.example.data.UserProfile
 import com.example.data.UserRole
 import com.example.data.VipConfig
-import com.example.ui.components.PartyAsyncImage
-import com.example.ui.components.RoleBadge
+import com.example.data.VoxRoleTier
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import com.example.ui.components.ShantoTopHeader
-import com.example.ui.components.UserAvatar
+import com.example.ui.components.SvipBadgePill
 import com.example.ui.components.VipBadge
+import com.example.ui.components.VoxFramedAvatar
+import com.example.ui.components.VoxRoleBadgeVector
+import com.example.ui.components.VoxRoleIdPill
 import com.example.ui.components.formatCoins
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ElectricMagenta
@@ -93,6 +104,7 @@ import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
 import com.example.ui.theme.SnowText
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileHubScreen(
     profile: UserProfile?,
@@ -104,8 +116,13 @@ fun ProfileHubScreen(
     onUpdateProfile: (name: String, bio: String, frame: String, hideOnline: Boolean, allowDm: Boolean) -> Unit,
     onOpenApplicationForm: (UserRole) -> Unit,
     onOpenDashboard: (UserRole) -> Unit,
+    onOpenRoleHierarchy: () -> Unit = {},
     onSignOut: () -> Unit,
     onNotify: (String) -> Unit,
+    updateState: InAppUpdateState = InAppUpdateState.Idle,
+    onCheckForUpdates: () -> Unit = {},
+    onStartUpdate: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lang = LocalAppLanguage.current
@@ -149,48 +166,48 @@ fun ProfileHubScreen(
                         .background(Brush.linearGradient(listOf(Color(0xFF1F2B5E), PlumContainer)))
                         .padding(18.dp),
                 ) {
+                    val effectiveRole = if (isOwner) UserRole.SUPER_ADMIN else (profile?.parsedRole ?: UserRole.USER)
+                    val voxTier = remember(effectiveRole) { VoxRoleTier.fromUserRole(effectiveRole) }
+                    val isSvip = remember(profile) { SvipSpec.isSvipUnlocked(profile) }
+                    val earningTier = remember(profile) { EarningTier.resolve(profile) }
+                    val roleIdCode = remember(voxTier, profile?.uniqueUserId) {
+                        VoxRoleTier.formatMemberId(voxTier, profile?.uniqueUserId)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(74.dp)
-                                .clip(CircleShape)
-                                .border(3.dp, frameBrush, CircleShape)
-                                .padding(4.dp),
-                        ) {
-                            UserAvatar(
-                                displayName = profile?.displayName ?: "S",
-                                photoUrl = profile?.photoUrl.orEmpty(),
-                                size = 66.dp,
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
+                        VoxFramedAvatar(
+                            displayName = profile?.displayName ?: "V",
+                            photoUrl = profile?.photoUrl.orEmpty(),
+                            tier = voxTier,
+                            isSvip = isSvip,
+                            size = 62.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = profile?.displayName ?: "Party Member",
+                                text = profile?.displayName ?: "VoxParty Member",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Color.White,
                             )
-                            Spacer(Modifier.height(3.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                VipBadge(level = profile?.vipLevel ?: 1L)
-                                RoleBadge(role = if (isOwner) UserRole.SUPER_ADMIN else (profile?.parsedRole ?: UserRole.USER))
-                            }
                             Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "ID: ${profile?.uniqueUserId ?: "SP-......"}",
-                                    color = NeonCyan,
-                                    style = MaterialTheme.typography.labelMedium,
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                VipBadge(level = profile?.vipLevel ?: 1L)
+                                if (isSvip) SvipBadgePill()
+                                VoxRoleBadgeVector(
+                                    tier = voxTier,
+                                    multiplierTag = if (voxTier == VoxRoleTier.HOST) earningTier.multiplierLabel else null,
                                 )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VoxRoleIdPill(idCode = roleIdCode, tier = voxTier)
                                 IconButton(
                                     onClick = {
-                                        val id = profile?.uniqueUserId.orEmpty()
-                                        if (id.isNotBlank()) {
-                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("VoxParty ID", id))
-                                            onNotify("Copied ID: $id")
-                                        }
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("VoxParty ID", roleIdCode))
+                                        onNotify("Copied ID: $roleIdCode")
                                     },
                                 ) {
                                     Icon(Icons.Filled.ContentCopy, contentDescription = "Copy ID", tint = NeonCyan, modifier = Modifier.size(16.dp))
@@ -215,6 +232,27 @@ fun ProfileHubScreen(
             }
         }
 
+        // Role Hierarchy & SVIP Showcase Entry
+        item {
+            Surface(
+                color = PlumContainer,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .testTag("open_role_hierarchy_button"),
+            ) {
+                HubActionRow(
+                    icon = Icons.Filled.VerifiedUser,
+                    title = "Role Hierarchy & SVIP Tiers",
+                    subtitle = "9 role tiers (CM → Host), frames, ID pills & SVIP crest",
+                    accent = ChampagneGold,
+                    onClick = onOpenRoleHierarchy,
+                )
+            }
+        }
+
         // Management Dashboards Section (5 Separate Dashboards)
         item {
             Text(
@@ -235,7 +273,7 @@ fun ProfileHubScreen(
                     .padding(horizontal = 16.dp),
             ) {
                 Column {
-                    HubActionRow(Icons.Filled.VerifiedUser, tr(lang, "Super Admin Dashboard"), tr(lang, "Owner & full app control"), ChampagneGold) { onOpenDashboard(UserRole.SUPER_ADMIN) }
+                    HubActionRow(Icons.Filled.VerifiedUser, tr(lang, "Super Admin Dashboard"), tr(lang, "Full VoxParty platform control"), ChampagneGold) { onOpenDashboard(UserRole.SUPER_ADMIN) }
                     HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
                     HubActionRow(Icons.Filled.AdminPanelSettings, tr(lang, "Admin Dashboard"), tr(lang, "Users, rooms, gifts & moderation"), ElectricMagenta) { onOpenDashboard(UserRole.ADMIN) }
                     HorizontalDivider(color = PlumOutline.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 14.dp))
@@ -303,7 +341,11 @@ fun ProfileHubScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PartyAsyncImage(R.drawable.img_vip_crown, "VIP Crown", Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+                        Image(
+                            painter = painterResource(R.drawable.ic_vip_crown),
+                            contentDescription = "VIP Crown",
+                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+                        )
                         Spacer(Modifier.width(10.dp))
                         Text(tr(lang, "VIP Membership Levels"), style = MaterialTheme.typography.titleMedium, color = ChampagneGold)
                     }
@@ -405,6 +447,51 @@ fun ProfileHubScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // App Updates (Google Play In-App Updates)
+        item {
+            val updateSubtitle = when (updateState) {
+                InAppUpdateState.Idle -> "Version ${BuildConfig.VERSION_NAME} • Tap to check"
+                InAppUpdateState.Checking -> "Checking Google Play for updates..."
+                InAppUpdateState.UpToDate -> "Version ${BuildConfig.VERSION_NAME} • Up to date"
+                is InAppUpdateState.Available -> "New update ready (code ${updateState.versionCode}) • Tap to install"
+                is InAppUpdateState.Downloading -> "Downloading update (${(updateState.progress * 100).toInt()}%)..."
+                InAppUpdateState.Downloaded -> "Update downloaded • Tap to restart & install"
+                is InAppUpdateState.Info -> updateState.message
+            }
+            val updateAccent = when (updateState) {
+                InAppUpdateState.Downloaded -> LiveEmerald
+                is InAppUpdateState.Available -> ChampagneGold
+                else -> NeonCyan
+            }
+            Surface(
+                color = PlumContainer,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, updateAccent.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .testTag("in_app_update_card"),
+            ) {
+                HubActionRow(
+                    icon = Icons.Filled.SystemUpdate,
+                    title = if (updateState is InAppUpdateState.Downloaded) {
+                        tr(lang, "Restart to Finish Update")
+                    } else {
+                        tr(lang, "App Updates")
+                    },
+                    subtitle = updateSubtitle,
+                    accent = updateAccent,
+                    onClick = {
+                        when (updateState) {
+                            InAppUpdateState.Downloaded -> onCompleteUpdate()
+                            is InAppUpdateState.Available -> onStartUpdate()
+                            else -> onCheckForUpdates()
+                        }
+                    },
+                )
             }
         }
 

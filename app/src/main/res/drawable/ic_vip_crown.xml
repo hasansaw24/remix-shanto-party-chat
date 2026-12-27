@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#12141D"
+        android:pathData="M0,0h96v96h-96z" />
+    <!-- Beveled hexagonal halo -->
+    <path
+        android:pathData="M48,12 L80,30 L80,66 L48,84 L16,66 L16,30 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#48F5C451"
+        android:strokeLineJoin="round" />
+    <!-- Faceted Metallic Gold Crown -->
+    <path
+        android:fillColor="#F5C451"
+        android:pathData="M24,62 L20,34 L36,46 L48,24 L60,46 L76,34 L72,62 Z" />
+    <path
+        android:fillColor="#FFD97D"
+        android:pathData="M48,24 L48,62 L24,62 L20,34 L36,46 Z" />
+    <!-- Base band -->
+    <path
+        android:fillColor="#B3830C"
+        android:pathData="M24,62 L72,62 L70,69 L26,69 Z" />
+    <!-- Emerald crown jewels -->
+    <path
+        android:fillColor="#00F0B5"
+        android:pathData="M48,43 L52,49 L48,55 L44,49 Z" />
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M33,49 L36,53 L33,57 L30,53 Z" />
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M63,49 L66,53 L63,57 L60,53 Z" />
+</vector>

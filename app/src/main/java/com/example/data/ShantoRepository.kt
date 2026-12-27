@@ -136,7 +136,7 @@ class ShantoRepository(
                         mapOf(
                             "userId" to uid,
                             "role" to UserRole.SUPER_ADMIN.name,
-                            "displayName" to (user.displayName ?: "SHANTO"),
+                            "displayName" to (user.displayName ?: "VoxParty Admin"),
                             "appointedBy" to uid,
                             "createdAt" to FieldValue.serverTimestamp(),
                             "updatedAt" to FieldValue.serverTimestamp(),

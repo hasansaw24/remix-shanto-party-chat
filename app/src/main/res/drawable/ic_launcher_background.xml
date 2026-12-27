@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#070C1F" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle obsidian diamond-grid background -->
+    <path
+        android:fillColor="#090A0F"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:pathData="M54,0 L108,54 L54,108 L0,54 Z"
+        android:strokeWidth="0.6"
+        android:strokeColor="#22F5C451" />
+    <path
+        android:pathData="M54,18 L90,54 L54,90 L18,54 Z"
+        android:strokeWidth="0.5"
+        android:strokeColor="#1F22D3EE" />
+    <path
+        android:pathData="M0,27 L81,108 M27,0 L108,81 M0,81 L81,0 M27,108 L108,27"
+        android:strokeWidth="0.4"
+        android:strokeColor="#12F5C451" />
+</vector>

@@ -142,7 +142,7 @@ fun GamesGiftsScreen(
                     Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = LiveEmerald, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = tr(lang, "100% Free Entertainment Coins • No Real Money / No Cash Withdrawal"),
+                        text = tr(lang, "Gifted coins convert to Host Gems • Tiered fees, KYC & 72h hold apply"),
                         style = MaterialTheme.typography.bodySmall,
                         color = LiveEmerald,
                     )

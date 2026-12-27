@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">VoxParty</string>
-    <string name="brand_tagline_en">Live Voice • Video • DJ • VIP Party</string>
+    <string name="brand_tagline_en">Fintech Social Earning • Voice • Video • Gifts</string>
     <string name="sign_in_google">Sign in with Google</string>
-    <string name="free_coins_banner">New User: 10,000 Free Coins</string>
-    <string name="no_real_money_notice">100% Free Entertainment Coins • No Real Money or Cash Withdrawal</string>
-    <string name="cd_brand_logo">VoxParty Sonic Logo</string>
-    <string name="cd_hero_banner">Midnight party stage hero banner</string>
+    <string name="free_coins_banner">Starter • Host • VIP Pro Earning Tiers</string>
+    <string name="no_real_money_notice">Coins convert to Host Gems upon gifting • Payouts require KYC &amp; hold review</string>
+    <string name="cd_brand_logo">VoxParty Hexagonal Gold Emblem</string>
     <string name="cd_vip_crown">Royal VIP crown</string>
-    <string name="cd_dj_stage">Neon DJ music booth</string>
-    <string name="cd_karaoke_stage">Luxury karaoke lounge microphone</string>
-    <string name="cd_video_live">Neon video live studio</string>
+    <string name="cd_karaoke_stage">Karaoke lounge microphone</string>
+    <string name="cd_video_live">Video live studio</string>
+    <string name="check_for_updates">Check for Updates</string>
+    <string name="update_ready_restart">Update Ready • Restart</string>
 </resources>

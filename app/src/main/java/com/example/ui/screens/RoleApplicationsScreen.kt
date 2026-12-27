@@ -118,7 +118,7 @@ fun RoleApplicationFormScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = when (requestedRole) {
-                                UserRole.SUPER_ADMIN -> tr(lang, "Only Owner (SHANTO) can approve another Super Admin.")
+                                UserRole.SUPER_ADMIN -> tr(lang, "Requires Super Admin authority for approval.")
                                 UserRole.ADMIN -> tr(lang, "Approved by Super Admin via verified backend rules.")
                                 UserRole.BD_MANAGER -> tr(lang, "Manage Bangladesh agencies, hosts & growth reports.")
                                 UserRole.VD_MANAGER -> tr(lang, "Manage Video & Voice party rooms and host activity.")

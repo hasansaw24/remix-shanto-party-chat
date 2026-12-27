@@ -24,7 +24,7 @@ enum class UserRole(val titleEn: String, val titleBn: String, val badgeEmoji: St
 enum class RoomCategory(val titleEn: String, val titleBn: String) {
     VOICE("Voice", "Voice"),
     VIDEO("Video Live", "Video Live"),
-    DJ("DJ Music", "DJ Music"),
+    DJ("Voice", "Voice"),
     KARAOKE("Karaoke", "Karaoke"),
     VIP("VIP Room", "VIP Room");
 
@@ -35,7 +35,7 @@ enum class RoomCategory(val titleEn: String, val titleBn: String) {
 }
 
 enum class MusicCategory(val titleEn: String, val titleBn: String) {
-    DJ("DJ", "DJ"),
+    DJ("Party", "Party"),
     KARAOKE("Karaoke", "Karaoke"),
     BANGLA("Acoustic", "Acoustic"),
     PARTY("Party", "Party");

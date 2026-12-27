@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#12141D"
+        android:pathData="M0,0h96v96h-96z" />
+    <path
+        android:pathData="M48,6 L90,48 L48,90 L6,48 Z"
+        android:strokeWidth="0.8"
+        android:strokeColor="#2222D3EE" />
+    <!-- Broadcast viewfinder corners -->
+    <path
+        android:pathData="M18,28 L18,20 L26,20 M70,20 L78,20 L78,28 M78,68 L78,76 L70,76 M26,76 L18,76 L18,68"
+        android:strokeWidth="2.2"
+        android:strokeColor="#00F0B5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Camera body -->
+    <path
+        android:fillColor="#181B27"
+        android:pathData="M24,34 L60,34 C62.2,34 64,35.8 64,38 L64,58 C64,60.2 62.2,62 60,62 L24,62 C21.8,62 20,60.2 20,58 L20,38 C20,35.8 21.8,34 24,34 Z"
+        android:strokeWidth="2.6"
+        android:strokeColor="#22D3EE" />
+    <!-- Lens -->
+    <path
+        android:pathData="M42,40 C46.4,40 50,43.6 50,48 C50,52.4 46.4,56 42,56 C37.6,56 34,52.4 34,48 C34,43.6 37.6,40 42,40 Z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F5C451" />
+    <path
+        android:fillColor="#00F0B5"
+        android:pathData="M42,45 C43.7,45 45,46.3 45,48 C45,49.7 43.7,51 42,51 C40.3,51 39,49.7 39,48 C39,46.3 40.3,45 42,45 Z" />
+    <!-- Projection cone -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M64,43 L76,36 L76,60 L64,53 Z" />
+</vector>

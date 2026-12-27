@@ -1,8 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="72dp"
-        android:height="72dp"
-        android:drawable="@drawable/voxparty_logo"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Inner obsidian hexagon base -->
+    <path
+        android:fillColor="#0B0D14"
+        android:pathData="M54,23 L81,38.5 L81,69.5 L54,85 L27,69.5 L27,38.5 Z" />
+    <!-- Outer beveled metallic gold hexagon -->
+    <path
+        android:pathData="M54,23 L81,38.5 L81,69.5 L54,85 L27,69.5 L27,38.5 Z"
+        android:strokeWidth="3.6"
+        android:strokeColor="#F5C451"
+        android:strokeLineJoin="round" />
+    <!-- Inner neon emerald/cyan accent bevel -->
+    <path
+        android:pathData="M54,28 L76.5,41 L76.5,67 L54,80 L31.5,67 L31.5,41 Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#00F0B5"
+        android:strokeLineJoin="round" />
+    <!-- Royal Crown -->
+    <path
+        android:fillColor="#FFD97D"
+        android:pathData="M43,45 L41.5,36 L49,41 L54,32 L59,41 L66.5,36 L65,45 Z" />
+    <!-- Live Soundwave -->
+    <path
+        android:pathData="M31,55 L39,55 L43.5,46 L48.5,63 L54,48 L59.5,62 L64.5,46 L69,55 L77,55"
+        android:strokeWidth="3.0"
+        android:strokeColor="#F5C451"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Upward Wealth Arrow -->
+    <path
+        android:pathData="M43,72 L51,64 L56,68 L65,59"
+        android:strokeWidth="2.5"
+        android:strokeColor="#00F0B5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M60,59 L65.5,58.5 L65,64"
+        android:strokeWidth="2.5"
+        android:strokeColor="#00F0B5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

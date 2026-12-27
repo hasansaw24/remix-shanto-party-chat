@@ -2,8 +2,10 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,11 +28,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.HeadsetMic
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -45,8 +47,15 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,6 +78,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.core.AppLanguage
+import com.example.core.InAppUpdateController
+import com.example.core.InAppUpdateState
 import com.example.core.LocalAppLanguage
 import com.example.core.UiState
 import com.example.core.trShort
@@ -81,17 +92,24 @@ import com.example.data.authStateFlow
 import com.example.data.signOutUser
 import com.example.ui.components.AmbientPartyBackground
 import com.example.ui.components.MinimizedRoomBar
+import com.example.data.EarningTier
+import com.example.data.WalletEconomics
+import com.example.data.WalletLocalStore
 import com.example.ui.screens.AuthScreen
-import com.example.ui.screens.GamesGiftsScreen
+import com.example.ui.screens.EarnWalletScreen
+import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.LiveRoomScreen
 import com.example.ui.screens.ManagementDashboardScreen
-import com.example.ui.screens.MusicStudioScreen
 import com.example.ui.screens.PartyHomeScreen
 import com.example.ui.screens.PrivateChatDetailScreen
 import com.example.ui.screens.ProfileHubScreen
 import com.example.ui.screens.RoleApplicationFormScreen
+import com.example.ui.screens.RoleHierarchyScreen
 import com.example.ui.screens.SocialChatScreen
+import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.GlassSurfaceHigh
+import com.example.ui.theme.LiveEmerald
 import com.example.ui.theme.MistText
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.ObsidianBg
@@ -112,11 +130,11 @@ private data class NavTab(
 )
 
 private val mainTabs = listOf(
-    NavTab("Party", "Party", Icons.Filled.HeadsetMic, "nav_party"),
-    NavTab("Music", "Music", Icons.Filled.LibraryMusic, "nav_music"),
-    NavTab("Games", "Games", Icons.Filled.SportsEsports, "nav_games"),
-    NavTab("Social", "Social", Icons.Filled.People, "nav_social"),
-    NavTab("Hub", "Hub", Icons.Filled.Person, "nav_hub"),
+    NavTab("Live", "Live", Icons.Filled.HeadsetMic, "nav_live"),
+    NavTab("Explore", "Explore", Icons.Filled.Explore, "nav_explore"),
+    NavTab("Wallet", "Wallet", Icons.Filled.AccountBalanceWallet, "nav_wallet"),
+    NavTab("Messages", "Messages", Icons.Filled.ChatBubble, "nav_messages"),
+    NavTab("Profile", "Profile", Icons.Filled.Person, "nav_profile"),
 )
 
 class MainActivity : ComponentActivity() {
@@ -172,6 +190,21 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    val updateController = remember(context) { InAppUpdateController(context.applicationContext) }
+    val updateState by updateController.state.collectAsStateWithLifecycle()
+    val updateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) {
+            vm.postToast("Update dismissed. You can update anytime from Hub.")
+        }
+    }
+    DisposableEffect(updateController) {
+        updateController.startListening()
+        updateController.checkForUpdates(launcher = updateLauncher, manual = false, autoStartFlow = false)
+        onDispose { updateController.stopListening() }
+    }
+
     val language by vm.language.collectAsStateWithLifecycle()
     val toast by vm.toastMessage.collectAsStateWithLifecycle()
     val profileState by vm.profileState.collectAsStateWithLifecycle()
@@ -205,11 +238,16 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var activeRoom by remember { mutableStateOf<PartyRoom?>(null) }
+    var activeRoomStartedAtMs by remember { mutableStateOf(0L) }
     var isRoomMinimized by remember { mutableStateOf(false) }
     var roomMicOn by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<ChatThread?>(null) }
     var openAppFormRole by remember { mutableStateOf<UserRole?>(null) }
     var openDashboardRole by remember { mutableStateOf<UserRole?>(null) }
+    var showRoleHierarchy by remember { mutableStateOf(false) }
+
+    val walletStore = remember(context) { WalletLocalStore(context.applicationContext) }
+    var walletSnapshot by remember(vm.currentUserId) { mutableStateOf(walletStore.load(vm.currentUserId)) }
 
     val profile = (profileState as? UiState.Success)?.data
     val gifts = (giftsState as? UiState.Success)?.data ?: ShantoDefaults.defaultGifts
@@ -226,6 +264,12 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
 
     val exitCurrentRoom: () -> Unit = {
         val room = activeRoom
+        if (room != null && activeRoomStartedAtMs > 0L) {
+            val mins = ((System.currentTimeMillis() - activeRoomStartedAtMs) / 60_000L).toInt()
+            if (mins >= 1) {
+                walletSnapshot = walletStore.addVoiceMinutes(vm.currentUserId, mins)
+            }
+        }
         val mySeat = (roomSeatsState as? UiState.Success)?.data
             ?.firstOrNull { it.userId.isNotBlank() && it.userId == vm.currentUserId }
         if (room != null && mySeat != null) {
@@ -233,6 +277,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
         }
         vm.openRoom(null)
         activeRoom = null
+        activeRoomStartedAtMs = 0L
         isRoomMinimized = false
         roomMicOn = false
     }
@@ -286,6 +331,14 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                         activeChat = null
                     },
                     onSend = { vm.sendPrivateMessage(thread.id, thread.participants, it) },
+                )
+            }
+
+            showRoleHierarchy -> {
+                RoleHierarchyScreen(
+                    profile = profile,
+                    isSuperAdminOverride = vm.isOwner,
+                    onBack = { showRoleHierarchy = false },
                 )
             }
 
@@ -364,7 +417,7 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                             onExit = exitCurrentRoom,
                                         )
                                     }
-                                    HorizontalDivider(color = PlumOutline.copy(alpha = 0.65f))
+                                    HorizontalDivider(color = PlumOutline)
                                     NavigationBar(
                                         containerColor = VelvetSurface,
                                         windowInsets = WindowInsets.navigationBars,
@@ -374,13 +427,13 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                                 selected = selectedTab == idx,
                                                 onClick = { selectedTab = idx },
                                                 icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
-                                                label = { Text(trShort(language, tab.labelEn, tab.labelBn), style = MaterialTheme.typography.labelSmall) },
+                                                label = { Text(trShort(language, tab.labelEn, tab.labelBn), style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                                                 colors = NavigationBarItemDefaults.colors(
-                                                    selectedIconColor = NeonCyan,
-                                                    selectedTextColor = SnowText,
-                                                    indicatorColor = ElectricMagenta.copy(alpha = 0.28f),
-                                                    unselectedIconColor = MistText.copy(alpha = 0.85f),
-                                                    unselectedTextColor = MistText.copy(alpha = 0.85f),
+                                                    selectedIconColor = ChampagneGold,
+                                                    selectedTextColor = ChampagneGold,
+                                                    indicatorColor = ChampagneGold.copy(alpha = 0.16f),
+                                                    unselectedIconColor = MistText.copy(alpha = 0.72f),
+                                                    unselectedTextColor = MistText.copy(alpha = 0.72f),
                                                 ),
                                                 modifier = Modifier.testTag(tab.tag),
                                             )
@@ -408,11 +461,11 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                             icon = { Icon(tab.icon, contentDescription = tab.labelEn) },
                                             label = { Text(trShort(language, tab.labelEn, tab.labelBn)) },
                                             colors = NavigationRailItemDefaults.colors(
-                                                selectedIconColor = NeonCyan,
-                                                selectedTextColor = SnowText,
-                                                indicatorColor = ElectricMagenta.copy(alpha = 0.28f),
-                                                unselectedIconColor = MistText.copy(alpha = 0.85f),
-                                                unselectedTextColor = MistText.copy(alpha = 0.85f),
+                                                selectedIconColor = ChampagneGold,
+                                                selectedTextColor = ChampagneGold,
+                                                indicatorColor = ChampagneGold.copy(alpha = 0.16f),
+                                                unselectedIconColor = MistText.copy(alpha = 0.72f),
+                                                unselectedTextColor = MistText.copy(alpha = 0.72f),
                                             ),
                                         )
                                     }
@@ -439,12 +492,17 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         profile = profile,
                                         roomsState = roomsState,
                                         onCycleLanguage = vm::cycleLanguage,
-                                        onClaimDailyBonus = vm::claimDailyBonus,
+                                        onClaimDailyBonus = {
+                                            walletSnapshot = walletStore.recordClaimedStreak(vm.currentUserId, profile?.lastDailyClaimDay)
+                                            vm.claimDailyBonus()
+                                        },
                                         onOpenRoom = { r ->
                                             vm.openRoom(r.id)
                                             activeRoom = r
+                                            activeRoomStartedAtMs = System.currentTimeMillis()
                                             isRoomMinimized = false
                                         },
+                                        onOpenWallet = { selectedTab = 2 },
                                         onCreateRoom = { title, cat, vipOnly, yt ->
                                             vm.createRoom(title, cat, vipOnly, yt) { newId ->
                                                 val created = PartyRoom(
@@ -460,23 +518,48 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                                 )
                                                 vm.openRoom(newId)
                                                 activeRoom = created
+                                                activeRoomStartedAtMs = System.currentTimeMillis()
                                                 isRoomMinimized = false
                                             }
                                         },
                                     )
 
-                                    1 -> MusicStudioScreen(
+                                    1 -> ExploreScreen(
                                         profile = profile,
                                         tracksState = tracksState,
-                                        onCycleLanguage = vm::cycleLanguage,
-                                        onAddTrack = vm::addMusicTrack,
-                                    )
-
-                                    2 -> GamesGiftsScreen(
-                                        profile = profile,
                                         gifts = gifts,
                                         onCycleLanguage = vm::cycleLanguage,
+                                        onAddTrack = vm::addMusicTrack,
                                         onPlayGame = vm::playMiniGame,
+                                    )
+
+                                    2 -> EarnWalletScreen(
+                                        profile = profile,
+                                        coinHistoryState = coinHistoryState,
+                                        walletSnapshot = walletSnapshot,
+                                        onCycleLanguage = vm::cycleLanguage,
+                                        onClaimDailyBonus = {
+                                            walletSnapshot = walletStore.recordClaimedStreak(vm.currentUserId, profile?.lastDailyClaimDay)
+                                            vm.claimDailyBonus()
+                                        },
+                                        onSubmitKyc = { name, docType, last4 ->
+                                            walletSnapshot = walletStore.submitKyc(vm.currentUserId, name, docType, last4)
+                                            vm.postToast("KYC submitted for review (preview)")
+                                        },
+                                        onRequestPayout = { gems, method, account ->
+                                            val tier = EarningTier.resolve(profile)
+                                            val netUsd = WalletEconomics.netUsdAfterFee(gems, tier)
+                                            walletSnapshot = walletStore.queuePayoutHold(
+                                                userId = vm.currentUserId,
+                                                gemsAmount = gems,
+                                                netUsd = netUsd,
+                                                feePercent = tier.platformFeePercent,
+                                                method = method,
+                                                accountInput = account,
+                                            )
+                                            vm.postToast("Queued ${WalletEconomics.formatUsd(netUsd)} into 72h anti-fraud hold")
+                                        },
+                                        onNotify = vm::postToast,
                                     )
 
                                     3 -> SocialChatScreen(
@@ -516,10 +599,107 @@ private fun ShantoAppShell(vm: ShantoViewModel) {
                                         onUpdateProfile = vm::updateProfile,
                                         onOpenApplicationForm = { openAppFormRole = it },
                                         onOpenDashboard = { openDashboardRole = it },
+                                        onOpenRoleHierarchy = { showRoleHierarchy = true },
                                         onSignOut = { signOutUser(credentialManager, scope) },
                                         onNotify = vm::postToast,
+                                        updateState = updateState,
+                                        onCheckForUpdates = {
+                                            updateController.checkForUpdates(
+                                                launcher = updateLauncher,
+                                                manual = true,
+                                                autoStartFlow = true,
+                                            )
+                                        },
+                                        onStartUpdate = { updateController.startAvailableUpdate(updateLauncher) },
+                                        onCompleteUpdate = { updateController.completeDownloadedUpdate() },
                                     )
                                 }
+                                }
+                                // Seamless Play In-App Update banner (shown only when downloading/ready)
+                                when (val st = updateState) {
+                                    is InAppUpdateState.Downloading -> {
+                                        Surface(
+                                            color = GlassSurfaceHigh,
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f)),
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                                .fillMaxWidth(),
+                                        ) {
+                                            Column(modifier = Modifier.padding(12.dp)) {
+                                                Text(
+                                                    text = "Downloading VoxParty update (${(st.progress * 100).toInt()}%)...",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = SnowText,
+                                                )
+                                                LinearProgressIndicator(
+                                                    progress = { st.progress },
+                                                    color = NeonCyan,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(top = 6.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    InAppUpdateState.Downloaded -> {
+                                        Surface(
+                                            color = GlassSurfaceHigh,
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(1.dp, LiveEmerald.copy(alpha = 0.65f)),
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                                .fillMaxWidth()
+                                                .testTag("update_ready_banner"),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            ) {
+                                                Text(
+                                                    text = "VoxParty update ready",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = LiveEmerald,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Button(
+                                                    onClick = { updateController.completeDownloadedUpdate() },
+                                                    modifier = Modifier.testTag("update_restart_button"),
+                                                ) {
+                                                    Text("Restart", color = SnowText)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    is InAppUpdateState.Available -> {
+                                        Surface(
+                                            color = GlassSurfaceHigh,
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.6f)),
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                                .fillMaxWidth(),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Update available",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = ChampagneGold,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Button(onClick = { updateController.startAvailableUpdate(updateLauncher) }) {
+                                                    Text("Update", color = SnowText)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    else -> Unit
                                 }
                                 val railMiniRoom = activeRoom
                                 if (useRail && railMiniRoom != null && isRoomMinimized) {

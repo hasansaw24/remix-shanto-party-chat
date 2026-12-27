@@ -91,12 +91,14 @@ import androidx.core.content.ContextCompat
 import com.example.core.LocalAppLanguage
 import com.example.core.UiState
 import com.example.core.tr
+import com.example.data.EntryEffectKind
 import com.example.data.PartyRoom
 import com.example.data.RoomCategory
 import com.example.data.RoomMessage
 import com.example.data.RoomSeat
 import com.example.data.UserProfile
 import com.example.data.VirtualGift
+import com.example.data.VoxRoleTier
 import com.example.ui.components.CoinPill
 import com.example.ui.components.EmojiReactionPanel
 import com.example.ui.components.EmptyPartyState
@@ -108,6 +110,7 @@ import com.example.ui.components.PARTY_QUICK_EMOJIS
 import com.example.ui.components.ReportDialog
 import com.example.ui.components.RoomExitDialog
 import com.example.ui.components.VipBadge
+import com.example.ui.components.VoxEntryEffectOverlay
 import com.example.ui.components.YouTubeEmbedPlayer
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.DimText
@@ -219,6 +222,15 @@ fun LiveRoomScreen(
         }
     }
 
+    var activeEntryEffect by remember(room.id) { mutableStateOf<EntryEffectKind?>(null) }
+    var entryEffectShown by remember(room.id) { mutableStateOf(false) }
+    LaunchedEffect(room.id, profile?.userId) {
+        if (!entryEffectShown && profile != null) {
+            entryEffectShown = true
+            activeEntryEffect = EntryEffectKind.resolveForUser(profile)
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -293,7 +305,7 @@ fun LiveRoomScreen(
                 modifier = Modifier.padding(bottom = 4.dp),
             )
 
-            // Embedded YouTube Player for DJ / Karaoke / active video rooms
+            // Embedded YouTube Player for Karaoke / active video rooms
             if (room.youtubeVideoId.isNotBlank() || room.parsedCategory == RoomCategory.DJ || room.parsedCategory == RoomCategory.KARAOKE) {
                 Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                     YouTubeEmbedPlayer(
@@ -690,6 +702,19 @@ fun LiveRoomScreen(
         FloatingEmojiOverlay(
             events = floatingEvents,
             onEventFinished = { id -> floatingEvents.removeAll { it.id == id } },
+        )
+
+        // Policy-enforced bespoke vector room entry effect (CM / Assistant / SVIP / VIP)
+        val userTier = remember(profile?.role) {
+            VoxRoleTier.fromUserRole(profile?.parsedRole ?: com.example.data.UserRole.USER)
+        }
+        VoxEntryEffectOverlay(
+            kind = activeEntryEffect,
+            displayName = profile?.displayName ?: "Member",
+            idCode = VoxRoleTier.formatMemberId(userTier, profile?.uniqueUserId),
+            vipLevel = profile?.vipLevel ?: 1L,
+            onDismiss = { activeEntryEffect = null },
+            modifier = Modifier.align(Alignment.TopCenter),
         )
     }
 

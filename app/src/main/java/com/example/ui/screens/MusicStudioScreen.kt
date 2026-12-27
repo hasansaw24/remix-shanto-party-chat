@@ -59,14 +59,19 @@ import com.example.data.MusicCategory
 import com.example.data.MusicTrack
 import com.example.data.ShantoDefaults
 import com.example.data.UserProfile
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.example.ui.components.EmptyPartyState
 import com.example.ui.components.LiveWaveIndicator
-import com.example.ui.components.PartyAsyncImage
 import com.example.ui.components.ShantoTopHeader
 import com.example.ui.components.YouTubeEmbedPlayer
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.DimText
 import com.example.ui.theme.ElectricMagenta
+import com.example.ui.theme.GlassSpecular
+import com.example.ui.theme.GlassSurface
+import com.example.ui.theme.GlassSurfaceHigh
 import com.example.ui.theme.InputFieldBg
 import com.example.ui.theme.InputFieldBorder
 import com.example.ui.theme.MistText
@@ -78,6 +83,7 @@ import com.example.ui.theme.PlumOutline
 import com.example.ui.theme.RoyalViolet
 import com.example.ui.theme.SnowText
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 
 @Composable
 fun MusicStudioScreen(
@@ -111,7 +117,7 @@ fun MusicStudioScreen(
     ) {
         item {
             ShantoTopHeader(
-                title = tr(lang, "DJ & Karaoke"),
+                title = tr(lang, "Karaoke & Music"),
                 coins = profile?.coins ?: 10000L,
                 onCycleLanguage = onCycleLanguage,
             )
@@ -171,7 +177,7 @@ fun MusicStudioScreen(
             }
         }
 
-        // Dual Studio Banners (DJ / Karaoke) with readable gradient scrims
+        // Dual Studio Banners (Party Mix / Karaoke) with sleek glassmorphism
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -180,22 +186,35 @@ fun MusicStudioScreen(
                     .padding(horizontal = 16.dp),
             ) {
                 Surface(
+                    color = GlassSurface,
                     shape = RoundedCornerShape(18.dp),
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.5.dp, if (selectedCategory == MusicCategory.DJ) NeonCyan else PlumOutline.copy(alpha = 0.7f)),
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(
+                        1.dp,
+                        if (selectedCategory == MusicCategory.PARTY) NeonCyan else GlassSpecular,
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .height(104.dp)
-                        .clickable { selectedCategory = if (selectedCategory == MusicCategory.DJ) null else MusicCategory.DJ },
+                        .clickable { selectedCategory = if (selectedCategory == MusicCategory.PARTY) null else MusicCategory.PARTY },
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        PartyAsyncImage(R.drawable.img_dj_stage, "DJ Studio", Modifier.fillMaxSize())
-                        Box(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(RoyalViolet.copy(alpha = 0.28f), GlassSurfaceHigh, NeonCyan.copy(alpha = 0.14f))
+                                )
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MusicNote,
+                            contentDescription = "Party Mix",
+                            tint = NeonCyan.copy(alpha = 0.45f),
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(listOf(Color.Transparent, ObsidianBg.copy(alpha = 0.94f)))
-                                ),
+                                .align(Alignment.TopEnd)
+                                .padding(12.dp)
+                                .size(34.dp),
                         )
                         Column(
                             verticalArrangement = Arrangement.Bottom,
@@ -204,13 +223,13 @@ fun MusicStudioScreen(
                                 .padding(12.dp),
                         ) {
                             Text(
-                                tr(lang, "DJ Deck"),
+                                tr(lang, "Party Mix"),
                                 color = SnowText,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                tr(lang, "Club Beats"),
+                                tr(lang, "Trending Vibes"),
                                 color = NeonCyan,
                                 style = MaterialTheme.typography.labelSmall,
                             )
@@ -227,7 +246,12 @@ fun MusicStudioScreen(
                         .clickable { selectedCategory = if (selectedCategory == MusicCategory.KARAOKE) null else MusicCategory.KARAOKE },
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        PartyAsyncImage(R.drawable.img_karaoke_stage, "Karaoke Lounge", Modifier.fillMaxSize())
+                        Image(
+                            painter = painterResource(R.drawable.ic_room_karaoke),
+                            contentDescription = "Karaoke Lounge",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -271,7 +295,7 @@ fun MusicStudioScreen(
                         }
                     }
                 },
-                placeholder = { Text(tr(lang, "Search DJ, Acoustic, Karaoke songs..."), color = DimText) },
+                placeholder = { Text(tr(lang, "Search Karaoke, Acoustic & Party songs..."), color = DimText) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -316,7 +340,11 @@ fun MusicStudioScreen(
                         selectedBorderColor = ElectricMagenta,
                     ),
                 )
-                MusicCategory.entries.forEach { cat ->
+                listOf(
+                    MusicCategory.KARAOKE,
+                    MusicCategory.PARTY,
+                    MusicCategory.BANGLA,
+                ).forEach { cat ->
                     FilterChip(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
@@ -368,13 +396,32 @@ fun MusicStudioScreen(
                             )
                             .padding(12.dp),
                     ) {
-                        PartyAsyncImage(
-                            resId = if (track.category == MusicCategory.KARAOKE.name) R.drawable.img_karaoke_stage else R.drawable.img_dj_stage,
-                            contentDescription = track.title,
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                        )
+                        if (track.category == MusicCategory.KARAOKE.name) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_room_karaoke),
+                                contentDescription = track.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                        } else {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(RoyalViolet.copy(alpha = 0.36f), GlassSurfaceHigh)))
+                                    .border(1.dp, NeonCyan.copy(alpha = 0.32f), RoundedCornerShape(12.dp)),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MusicNote,
+                                    contentDescription = track.title,
+                                    tint = NeonCyan,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -386,7 +433,7 @@ fun MusicStudioScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${track.artist} • ${track.category}",
+                                text = "${track.artist} • ${if (track.category == MusicCategory.DJ.name) "PARTY" else track.category}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isPlaying) NeonCyan else MistText,
                                 maxLines = 1,
@@ -412,7 +459,7 @@ fun MusicStudioScreen(
         var title by remember { mutableStateOf("") }
         var artist by remember { mutableStateOf("") }
         var url by remember { mutableStateOf("") }
-        var cat by remember { mutableStateOf(MusicCategory.DJ) }
+        var cat by remember { mutableStateOf(MusicCategory.KARAOKE) }
 
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
@@ -423,7 +470,11 @@ fun MusicStudioScreen(
                     OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text("Artist") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("YouTube URL / Video ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        MusicCategory.entries.forEach { c ->
+                        listOf(
+                            MusicCategory.KARAOKE,
+                            MusicCategory.PARTY,
+                            MusicCategory.BANGLA,
+                        ).forEach { c ->
                             FilterChip(selected = cat == c, onClick = { cat = c }, label = { Text(c.titleEn) })
                         }
                     }

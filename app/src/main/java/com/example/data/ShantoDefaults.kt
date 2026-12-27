@@ -12,13 +12,13 @@ object ShantoDefaults {
         VirtualGift(id = "gift_castle", nameEn = "Party Palace", nameBn = "Party Palace", emoji = "🏰", coinCost = 5000L, category = "VIP", vipRequired = 3L),
     )
 
-    // Verified official embeddable YouTube video IDs for music / chill / DJ / karaoke search
+    // Verified official embeddable YouTube video IDs for music / chill / karaoke search
     val defaultTracks: List<MusicTrack> = listOf(
-        MusicTrack(id = "trk_lofi_1", title = "Midnight Party Beat Mix", artist = "ChilledCow Official", youtubeVideoId = "jfKfPfyJRdk", category = MusicCategory.DJ.name),
-        MusicTrack(id = "trk_party_1", title = "Synthesizer Night Lounge", artist = "Lofi Synth Live", youtubeVideoId = "4xDzrJKXOOY", category = MusicCategory.DJ.name),
+        MusicTrack(id = "trk_lofi_1", title = "Midnight Lounge Beat Mix", artist = "ChilledCow Official", youtubeVideoId = "jfKfPfyJRdk", category = MusicCategory.PARTY.name),
+        MusicTrack(id = "trk_party_1", title = "Synthesizer Night Lounge", artist = "Lofi Synth Live", youtubeVideoId = "4xDzrJKXOOY", category = MusicCategory.PARTY.name),
         MusicTrack(id = "trk_karaoke_1", title = "Acoustic Karaoke Jam", artist = "Music Sessions", youtubeVideoId = "5qap5aO4i9A", category = MusicCategory.KARAOKE.name),
-        MusicTrack(id = "trk_bangla_1", title = "Dhaka Nights Acoustic", artist = "Studio Session", youtubeVideoId = "DWcJFNfaw9c", category = MusicCategory.BANGLA.name),
-        MusicTrack(id = "trk_party_2", title = "Golden Rooftop Chill", artist = "Party Vibes Radio", youtubeVideoId = "rUxyKA_-grg", category = MusicCategory.PARTY.name),
+        MusicTrack(id = "trk_bangla_1", title = "Midnight Nights Acoustic", artist = "Studio Session", youtubeVideoId = "DWcJFNfaw9c", category = MusicCategory.BANGLA.name),
+        MusicTrack(id = "trk_party_2", title = "Golden Rooftop Chill", artist = "VoxParty Vibes", youtubeVideoId = "rUxyKA_-grg", category = MusicCategory.PARTY.name),
         MusicTrack(id = "trk_karaoke_2", title = "Live Piano Karaoke Ballad", artist = "Sing Along Live", youtubeVideoId = "7NOSDKb0HlU", category = MusicCategory.KARAOKE.name),
     )
 
@@ -26,7 +26,7 @@ object ShantoDefaults {
         VipConfig(id = "vip_1", level = 1L, titleEn = "VIP Star", titleBn = "VIP Star", badgeEmoji = "⭐", minCoins = 0L, perks = "Free New User Tier • Gold Frame • VIP Room Entry"),
         VipConfig(id = "vip_2", level = 2L, titleEn = "VIP Royal", titleBn = "VIP Royal", badgeEmoji = "💠", minCoins = 25000L, perks = "Neon Cyan Frame • Priority Mic Seat • Royal Gift"),
         VipConfig(id = "vip_3", level = 3L, titleEn = "VIP Legend", titleBn = "VIP Legend", badgeEmoji = "👑", minCoins = 75000L, perks = "Crown Aura Frame • Exclusive Stage Effect • Host Boost"),
-        VipConfig(id = "vip_4", level = 4L, titleEn = "VIP Supreme", titleBn = "VIP Supreme", badgeEmoji = "🔥", minCoins = 200000L, perks = "Diamond Ring Frame • Custom Room Pin • Owner Honor"),
+        VipConfig(id = "vip_4", level = 4L, titleEn = "VIP Supreme", titleBn = "VIP Supreme", badgeEmoji = "🔥", minCoins = 200000L, perks = "Diamond Ring Frame • Custom Room Pin • Priority Support"),
     )
 
     val defaultGames: List<GameConfig> = listOf(
